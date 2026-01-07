@@ -83,7 +83,7 @@ export default function DashboardClient() {
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     fetchData(DEFAULT_SHEET_URL);
@@ -179,8 +179,8 @@ export default function DashboardClient() {
         const productRevenue = sale.qty * productPrice;
 
         newSummaryData.totalUnit += sale.qty;
-        newSummaryData.uangMasuk += sale.total; // Uang Masuk = Product Revenue + Ongkir
-        newSummaryData.omzetProduk += productRevenue; // Omzet Produk = Product Revenue only
+        newSummaryData.uangMasuk += sale.total; 
+        newSummaryData.omzetProduk += productRevenue;
 
         if (sale.paket && sale.paket !== "-") {
             newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;

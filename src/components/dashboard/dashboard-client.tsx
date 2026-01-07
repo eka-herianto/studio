@@ -290,7 +290,7 @@ export default function DashboardClient() {
     const isActive = currentSort.key === sortKey;
     return (
       <TableHead style={style} className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
-        <div className="flex items-center gap-2 group">
+        <div className="flex items-center justify-center gap-2 group">
           {children}
           {isActive ? (
             currentSort.dir === 'asc' ? (
@@ -409,12 +409,12 @@ export default function DashboardClient() {
                 <Table style={{tableLayout: 'fixed'}}>
                   <TableHeader>
                     <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
-                      <TableHead className="text-white" style={{width: '5%'}}>No.</TableHead>
+                      <TableHead className="text-white text-center" style={{width: '5%'}}>No.</TableHead>
                       <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '15%'}}>Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '20%'}}>Buyer</SortableHeader>
                       <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '20%'}}>Package</SortableHeader>
-                      <SortableHeader sortKey="qty" type="sales" className="text-right text-white" style={{width: '5%'}}>Qty</SortableHeader>
-                      <SortableHeader sortKey="total" type="sales" className="text-right text-white" style={{width: '15%'}}>Total</SortableHeader>
+                      <SortableHeader sortKey="qty" type="sales" className="text-white" style={{width: '5%'}}>Qty</SortableHeader>
+                      <SortableHeader sortKey="total" type="sales" className="text-white" style={{width: '15%'}}>Total</SortableHeader>
                       <SortableHeader sortKey="affiliate" type="sales" className="text-white" style={{width: '20%'}}>Affiliate</SortableHeader>
                     </TableRow>
                   </TableHeader>
@@ -478,11 +478,11 @@ export default function DashboardClient() {
                         <Table style={{tableLayout: 'fixed'}}>
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-600 hover:bg-green-700/90">
-                                    <TableHead className="text-white" style={{width: '10%'}}>No.</TableHead>
+                                    <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff" className="text-white" style={{width: '35%'}}>Affiliate</SortableHeader>
-                                    <SortableHeader sortKey="qty" type="aff" className="text-right text-white" style={{width: '15%'}}>Sales Qty</SortableHeader>
-                                    <SortableHeader sortKey="omzet" type="aff" className="text-right text-white" style={{width: '20%'}}>Revenue</SortableHeader>
-                                    <SortableHeader sortKey="komisi" type="aff" className="text-right text-white" style={{width: '20%'}}>Commission</SortableHeader>
+                                    <SortableHeader sortKey="qty" type="aff" className="text-white" style={{width: '15%'}}>Sales Qty</SortableHeader>
+                                    <SortableHeader sortKey="omzet" type="aff" className="text-white" style={{width: '20%'}}>Revenue</SortableHeader>
+                                    <SortableHeader sortKey="komisi" type="aff" className="text-white" style={{width: '20%'}}>Commission</SortableHeader>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -527,3 +527,4 @@ export default function DashboardClient() {
     
 
     
+

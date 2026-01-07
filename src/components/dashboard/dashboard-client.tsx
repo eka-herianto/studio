@@ -302,12 +302,14 @@ export default function DashboardClient() {
         </div>
       </header>
 
-      <section id="summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500" />
-        <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600" />
-        <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500" />
-        <SummaryCard title="Komisi (10%)" value={formatCurrency(summaryData.komisi)} icon={<CircleDollarSign />} className="bg-pink-600" />
-        <SummaryCard title="Laba Bersih" value={formatCurrency(summaryData.labaBersih)} icon={<PieChart />} className="bg-emerald-600" />
+      <section id="summary" className="mb-6">
+        <div className="flex overflow-x-auto space-x-4 pb-4">
+            <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500 min-w-52" />
+            <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600 min-w-52" />
+            <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500 min-w-52" />
+            <SummaryCard title="Komisi (10%)" value={formatCurrency(summaryData.komisi)} icon={<CircleDollarSign />} className="bg-pink-600 min-w-52" />
+            <SummaryCard title="Laba Bersih" value={formatCurrency(summaryData.labaBersih)} icon={<PieChart />} className="bg-emerald-600 min-w-52" />
+        </div>
       </section>
 
       <section id="unit-breakdown" className="mb-8">

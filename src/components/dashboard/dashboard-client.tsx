@@ -177,12 +177,12 @@ export default function DashboardClient() {
     const commissionRate = 0.10; // 10%
 
     processedSalesData.forEach(sale => {
+        newSummaryData.totalUnit += sale.qty;
+        newSummaryData.uangMasuk += sale.total; 
+        
         const product = PRODUCTS.find(p => p.name.toLowerCase() === sale.paket.toLowerCase());
         const productPrice = product ? product.price : 0;
         const productRevenue = sale.qty * productPrice;
-
-        newSummaryData.totalUnit += sale.qty;
-        newSummaryData.uangMasuk += sale.total; 
         newSummaryData.omzetProduk += productRevenue;
 
         if (sale.paket && sale.paket !== "-") {
@@ -397,15 +397,15 @@ export default function DashboardClient() {
             <CardContent>
               <div className="rounded-md border">
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>No.</TableHead>
-                      <SortableHeader sortKey="dateObj" type="sales">Date</SortableHeader>
-                      <SortableHeader sortKey="pembeli" type="sales">Buyer</SortableHeader>
-                      <SortableHeader sortKey="paket" type="sales">Package</SortableHeader>
-                      <SortableHeader sortKey="qty" type="sales" className="text-right">Qty</SortableHeader>
-                      <SortableHeader sortKey="total" type="sales" className="text-right">Total</SortableHeader>
-                      <SortableHeader sortKey="affiliate" type="sales">Affiliate</SortableHeader>
+                  <TableHeader className="bg-indigo-600">
+                    <TableRow className="hover:bg-indigo-700/80 border-indigo-700">
+                      <TableHead className="text-white">No.</TableHead>
+                      <SortableHeader sortKey="dateObj" type="sales" className="text-white">Date</SortableHeader>
+                      <SortableHeader sortKey="pembeli" type="sales" className="text-white">Buyer</SortableHeader>
+                      <SortableHeader sortKey="paket" type="sales" className="text-white">Package</SortableHeader>
+                      <SortableHeader sortKey="qty" type="sales" className="text-right text-white">Qty</SortableHeader>
+                      <SortableHeader sortKey="total" type="sales" className="text-right text-white">Total</SortableHeader>
+                      <SortableHeader sortKey="affiliate" type="sales" className="text-white">Affiliate</SortableHeader>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -466,13 +466,13 @@ export default function DashboardClient() {
                 <CardContent>
                     <div className="rounded-md border">
                         <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>No.</TableHead>
-                                    <SortableHeader sortKey="name" type="aff">Affiliate</SortableHeader>
-                                    <SortableHeader sortKey="qty" type="aff" className="text-right">Sales Qty</SortableHeader>
-                                    <SortableHeader sortKey="omzet" type="aff" className="text-right">Revenue</SortableHeader>
-                                    <SortableHeader sortKey="komisi" type="aff" className="text-right">Commission</SortableHeader>
+                            <TableHeader className="bg-pink-600">
+                                <TableRow className="hover:bg-pink-700/80 border-pink-700">
+                                    <TableHead className="text-white">No.</TableHead>
+                                    <SortableHeader sortKey="name" type="aff" className="text-white">Affiliate</SortableHeader>
+                                    <SortableHeader sortKey="qty" type="aff" className="text-right text-white">Sales Qty</SortableHeader>
+                                    <SortableHeader sortKey="omzet" type="aff" className="text-right text-white">Revenue</SortableHeader>
+                                    <SortableHeader sortKey="komisi" type="aff" className="text-right text-white">Commission</SortableHeader>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

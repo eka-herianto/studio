@@ -46,7 +46,7 @@ import { DateRange } from "react-day-picker";
 import { addDays, format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, sub, startOfYear, endOfYear, getYear } from "date-fns";
 
 
-import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
+import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS, DatePreset } from "@/lib/types";
 import { parseCSV, formatCurrency, formatDate, cn } from "@/lib/utils";
 import { detectAnomalousSales } from "@/app/actions";
 import { SummaryCard } from "./summary-card";
@@ -61,7 +61,7 @@ const ITEMS_PER_PAGE = 20;
 
 type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "total" | "affiliate";
 type SortKeyAff = "name" | "qty" | "omzet" | "komisi";
-type DatePreset = 'all' | 'today' | 'thisWeek' | 'thisMonth' | 'thisYear' | 'lastYear';
+
 
 export default function DashboardClient() {
   const [allData, setAllData] = useState<Sale[]>([]);
@@ -75,6 +75,7 @@ export default function DashboardClient() {
   const [selectedPackage, setSelectedPackage] = useState<string>("all");
   const [selectedAffiliate, setSelectedAffiliate] = useState<string>("all");
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
   const [currentPageSales, setCurrentPageSales] = useState(1);
 
@@ -247,10 +248,10 @@ export default function DashboardClient() {
       data = data.filter(d => d.affiliate === selectedAffiliate);
     }
     
-    if (datePreset !== 'all') {
-      const now = new Date();
-      let fromDate: Date | undefined, toDate: Date | undefined;
+    let fromDate: Date | undefined, toDate: Date | undefined;
+    const now = new Date();
 
+    if (datePreset !== 'all' && datePreset !== 'custom') {
       switch (datePreset) {
         case 'today':
           fromDate = new Date(now.setHours(0, 0, 0, 0));
@@ -274,17 +275,27 @@ export default function DashboardClient() {
           toDate = endOfYear(new Date(lastYear, 11, 31));
           break;
       }
-
-      if(fromDate && toDate) {
-        const finalFromDate = fromDate;
-        const finalToDate = toDate;
-        data = data.filter(d => {
-          if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
-          return d.dateObj >= finalFromDate && d.dateObj <= finalToDate;
-        });
-      }
+    } else if (datePreset === 'custom' && dateRange) {
+        fromDate = dateRange.from;
+        toDate = dateRange.to;
     }
 
+    if(fromDate) {
+        const finalFromDate = fromDate;
+        data = data.filter(d => {
+          if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
+          return d.dateObj >= finalFromDate;
+        });
+    }
+    if(toDate) {
+      const finalToDate = toDate;
+      data = data.filter(d => {
+        if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
+        // set time to end of day for toDate
+        finalToDate.setHours(23, 59, 59, 999);
+        return d.dateObj <= finalToDate;
+      });
+    }
 
     data.sort((a, b) => {
       const key = salesSort.key;
@@ -296,7 +307,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, selectedPackage, selectedAffiliate, datePreset, salesSort]);
+  }, [processedSalesData, salesSearch, selectedPackage, selectedAffiliate, datePreset, dateRange, salesSort]);
   
   const totalFilteredQty = useMemo(() => {
     return filteredSalesData.reduce((sum, sale) => sum + sale.qty, 0);
@@ -347,6 +358,7 @@ export default function DashboardClient() {
     setSelectedPackage("all");
     setSelectedAffiliate("all");
     setDatePreset('all');
+    setDateRange(undefined);
     setSalesSort({ key: 'dateObj', dir: 'desc' });
     setCurrentPageSales(1);
   };
@@ -413,6 +425,7 @@ export default function DashboardClient() {
     { label: 'This Month', value: 'thisMonth' },
     { label: 'This Year', value: 'thisYear' },
     { label: 'Last Year', value: 'lastYear' },
+    { label: 'Custom Range...', value: 'custom' }
   ];
 
   return (
@@ -490,7 +503,11 @@ export default function DashboardClient() {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
                     </div>
-                     <Select value={datePreset} onValueChange={(value) => {setDatePreset(value as DatePreset); setCurrentPageSales(1);}}>
+                     <Select value={datePreset} onValueChange={(value) => {
+                       setDatePreset(value as DatePreset);
+                       if (value !== 'custom') setDateRange(undefined);
+                       setCurrentPageSales(1);
+                      }}>
                       <SelectTrigger className="w-full md:w-[180px]">
                         <SelectValue placeholder="Filter by Date" />
                       </SelectTrigger>
@@ -521,6 +538,63 @@ export default function DashboardClient() {
                     </Select>
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
+                 {datePreset === 'custom' && (
+                    <Card className="p-4 mt-2">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                            <Label>Start Date</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "justify-start text-left font-normal",
+                                            !dateRange?.from && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dateRange?.from ? format(dateRange.from, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={dateRange?.from}
+                                        onSelect={(day) => setDateRange(prev => ({...prev, from: day}))}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        <div className="grid gap-2">
+                           <Label>End Date</Label>
+                           <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "justify-start text-left font-normal",
+                                            !dateRange?.to && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dateRange?.to ? format(dateRange.to, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={dateRange?.to}
+                                        onSelect={(day) => setDateRange(prev => ({...prev, to: day}))}
+                                        disabled={{ before: dateRange?.from }}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                      </div>
+                    </Card>
+                  )}
             </CardHeader>
             <CardContent>
               <div className="rounded-md border">

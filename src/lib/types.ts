@@ -48,3 +48,5 @@ export type Anomaly = {
   index: number;
   reason: string;
 };
+
+export type DatePreset = 'all' | 'today' | 'thisWeek' | 'thisMonth' | 'thisYear' | 'lastYear' | 'custom';

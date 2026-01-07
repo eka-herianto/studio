@@ -1,0 +1,452 @@
+"use client";
+
+import { useState, useEffect, useMemo, useCallback, ChangeEvent, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ArrowUpDown,
+  BarChart,
+  Boxes,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  FileUp,
+  Loader2,
+  PieChart,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
+
+import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly } from "@/lib/types";
+import { parseCSV, formatCurrency, formatDate, cn } from "@/lib/utils";
+import { detectAnomalousSales } from "@/app/actions";
+import { SummaryCard } from "./summary-card";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+
+const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
+const ITEMS_PER_PAGE = 20;
+
+type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "affiliate";
+type SortKeyAff = "name" | "qty" | "omzet" | "komisi";
+
+export default function DashboardClient() {
+  const [allData, setAllData] = useState<Sale[]>([]);
+  const [sheetUrl, setSheetUrl] = useState(DEFAULT_SHEET_URL);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDetecting, setIsDetecting] = useState(false);
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [salesSearch, setSalesSearch] = useState("");
+  const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
+  const [currentPageSales, setCurrentPageSales] = useState(1);
+
+  const [affSearch, setAffSearch] = useState("");
+  const [affSort, setAffSort] = useState<{ key: SortKeyAff; dir: "asc" | "desc" }>({ key: "qty", dir: "desc" });
+  const [currentPageAff, setCurrentPageAff] = useState(1);
+
+  const fetchData = useCallback(async (url: string) => {
+    setIsLoading(true);
+    try {
+      let csvUrl = url;
+      if (url.includes('/edit')) {
+        csvUrl = url.replace(/\/edit.*$/, '/export?format=csv');
+      } else if (url.includes('pubhtml')) {
+        csvUrl = url.replace('pubhtml', 'pub?output=csv');
+      }
+      
+      const res = await fetch(csvUrl + (csvUrl.includes('?') ? '&' : '') + 'cache_bust=' + Date.now());
+      if (!res.ok) throw new Error("Failed to fetch spreadsheet data. Check URL and permissions.");
+      
+      const text = await res.text();
+      const parsedData = parseCSV(text);
+      setAllData(parsedData);
+      toast({ title: "Success", description: `Synced ${parsedData.length} records.` });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Error syncing data", description: e.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchData(DEFAULT_SHEET_URL);
+  }, [fetchData]);
+
+  const handleOfflineUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsLoading(true);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const parsedData = parseCSV(text);
+        if (parsedData.length === 0) throw new Error("Could not parse CSV or file is empty.");
+        setAllData(parsedData);
+        toast({ title: "Success", description: `Loaded ${parsedData.length} records from ${file.name}.` });
+      } catch (err: any) {
+        toast({ variant: "destructive", title: "Error loading file", description: err.message });
+      } finally {
+        setIsLoading(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDetectAnomalies = async () => {
+    if (allData.length === 0) {
+        toast({ variant: "destructive", title: "No Data", description: "Load data before detecting anomalies."});
+        return;
+    }
+    setIsDetecting(true);
+    try {
+        const anomalies = await detectAnomalousSales(allData);
+        if (anomalies.length === 0) {
+            toast({ title: "No Anomalies Found", description: "AI analysis completed. Everything looks good!" });
+        } else {
+            setAllData(prevData => {
+                const newData = [...prevData];
+                // Reset previous anomalies
+                newData.forEach(d => {
+                    d.isAnomalous = false;
+                    d.anomalyReason = undefined;
+                });
+                anomalies.forEach(anomaly => {
+                    const saleIndex = allData.findIndex(sale => sale.originalIndex === anomaly.index);
+                    if (saleIndex !== -1) {
+                      newData[saleIndex].isAnomalous = true;
+                      newData[saleIndex].anomalyReason = anomaly.reason;
+                    }
+                });
+                return newData;
+            });
+            toast({
+                title: "Anomalies Detected!",
+                description: `AI found ${anomalies.length} potential issue(s). Check the highlighted rows.`,
+            });
+        }
+    } catch (error: any) {
+        toast({ variant: "destructive", title: "AI Detection Failed", description: error.message });
+    } finally {
+        setIsDetecting(false);
+    }
+  };
+
+
+  const { summaryData, unitBreakdown, affiliateSummaries } = useMemo(() => {
+    const summaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
+    const unitBreakdown: UnitBreakdown = {};
+    const affiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
+
+    allData.forEach(sale => {
+      const productRevenue = sale.total - sale.ongkir;
+      summaryData.totalUnit += sale.qty;
+      summaryData.omzetProduk += productRevenue;
+      summaryData.uangMasuk += sale.total;
+      
+      if (sale.paket && sale.paket !== "-") {
+        unitBreakdown[sale.paket] = (unitBreakdown[sale.paket] || 0) + sale.qty;
+      }
+
+      const affName = sale.affiliate || "Umum";
+      if (!affiliateMap[affName]) {
+        affiliateMap[affName] = { name: affName, qty: 0, omzet: 0 };
+      }
+      affiliateMap[affName].qty += sale.qty;
+      affiliateMap[affName].omzet += productRevenue;
+    });
+
+    const commissionRate = 0.10; // 10%
+    summaryData.komisi = summaryData.omzetProduk * commissionRate;
+    summaryData.labaBersih = summaryData.omzetProduk - summaryData.komisi;
+    
+    const affiliateSummaries: AffiliateSummary[] = Object.values(affiliateMap).map(aff => ({
+      ...aff,
+      komisi: aff.omzet * commissionRate,
+    }));
+
+    return { summaryData, unitBreakdown, affiliateSummaries };
+  }, [allData]);
+
+  const filteredSalesData = useMemo(() => {
+    let data = [...allData];
+    if (salesSearch) {
+      data = data.filter(d => 
+        d.pembeli.toLowerCase().includes(salesSearch.toLowerCase()) || 
+        d.affiliate.toLowerCase().includes(salesSearch.toLowerCase())
+      );
+    }
+    data.sort((a, b) => {
+      const key = salesSort.key;
+      const dir = salesSort.dir === "asc" ? 1 : -1;
+      const valA = a[key];
+      const valB = b[key];
+      if (valA < valB) return -1 * dir;
+      if (valA > valB) return 1 * dir;
+      return 0;
+    });
+    return data;
+  }, [allData, salesSearch, salesSort]);
+
+  const paginatedSalesData = useMemo(() => {
+    const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
+    return filteredSalesData.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredSalesData, currentPageSales]);
+  const totalSalesPages = Math.ceil(filteredSalesData.length / ITEMS_PER_PAGE);
+
+  const filteredAffiliateData = useMemo(() => {
+    let data = [...affiliateSummaries];
+    if (affSearch) {
+      data = data.filter(d => d.name.toLowerCase().includes(affSearch.toLowerCase()));
+    }
+    data.sort((a, b) => {
+      const key = affSort.key;
+      const dir = affSort.dir === "asc" ? 1 : -1;
+      const valA = a[key];
+      const valB = b[key];
+      if (valA < valB) return -1 * dir;
+      if (valA > valB) return 1 * dir;
+      return 0;
+    });
+    return data;
+  }, [affiliateSummaries, affSearch, affSort]);
+
+  const paginatedAffiliateData = useMemo(() => {
+    const start = (currentPageAff - 1) * ITEMS_PER_PAGE;
+    return filteredAffiliateData.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredAffiliateData, currentPageAff]);
+  const totalAffPages = Math.ceil(filteredAffiliateData.length / ITEMS_PER_PAGE);
+  
+  const handleSort = (type: 'sales' | 'aff', key: SortKeySales | SortKeyAff) => {
+    if (type === 'sales') {
+        const newDir = salesSort.key === key && salesSort.dir === 'asc' ? 'desc' : 'asc';
+        setSalesSort({ key: key as SortKeySales, dir: newDir });
+    } else {
+        const newDir = affSort.key === key && affSort.dir === 'asc' ? 'desc' : 'asc';
+        setAffSort({ key: key as SortKeyAff, dir: newDir });
+    }
+  };
+
+  const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
+    const currentSort = type === 'sales' ? salesSort : affSort;
+    return (
+        <TableHead className={cn("cursor-pointer hover:bg-muted/50", className)} onClick={() => handleSort(type, sortKey)}>
+            <div className="flex items-center gap-2">
+                {children}
+                {currentSort.key === sortKey ? (currentSort.dir === 'asc' ? '▲' : '▼') : <ArrowUpDown className="h-3 w-3 text-muted-foreground" />}
+            </div>
+        </TableHead>
+    );
+  };
+  
+  const PaginationControls = ({ currentPage, totalPages, onPageChange }: { currentPage: number, totalPages: number, onPageChange: (page: number) => void}) => {
+    if (totalPages <= 1) return null;
+    return (
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}><ChevronLeft className="h-4 w-4" /></Button>
+        <span className="text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
+        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages}><ChevronRight className="h-4 w-4" /></Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-primary tracking-tight">BDJ Insights</h1>
+          <p className="text-muted-foreground text-sm mt-1">Affiliate Sales Dashboard</p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Input
+                    type="text"
+                    value={sheetUrl}
+                    onChange={(e) => setSheetUrl(e.target.value)}
+                    placeholder="Google Sheet CSV URL"
+                    className="w-full sm:w-64"
+                />
+                <Button onClick={() => fetchData(sheetUrl)} disabled={isLoading || isDetecting}>
+                    {isLoading && !isDetecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                </Button>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                    <FileUp className="mr-2 h-4 w-4" /> CSV
+                </Button>
+                <input type="file" ref={fileInputRef} onChange={handleOfflineUpload} accept=".csv" className="hidden" />
+                <Button variant="outline" onClick={handleDetectAnomalies} disabled={isLoading || isDetecting}>
+                    {isDetecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4 text-yellow-400" />}
+                    AI Check
+                </Button>
+            </div>
+        </div>
+      </header>
+
+      <section id="summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500" />
+        <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600" />
+        <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500" />
+        <SummaryCard title="Komisi (10%)" value={formatCurrency(summaryData.komisi)} icon={<CircleDollarSign />} className="bg-pink-600" />
+        <SummaryCard title="Laba Bersih" value={formatCurrency(summaryData.labaBersih)} icon={<PieChart />} className="bg-emerald-600" />
+      </section>
+
+      <section id="unit-breakdown" className="mb-8">
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-lg">Unit Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {Object.keys(unitBreakdown).length > 0 ? (
+                    Object.entries(unitBreakdown)
+                    .sort(([, a], [, b]) => b - a)
+                    .map(([name, count]) => (
+                        <div key={name} className="flex items-center gap-2">
+                            <span className="text-muted-foreground">{name}:</span>
+                            <span className="font-semibold text-primary">{count.toLocaleString('id-ID')} units</span>
+                        </div>
+                    ))
+                ) : (
+                    <p className="text-muted-foreground italic">No unit data to display.</p>
+                )}
+            </CardContent>
+        </Card>
+      </section>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <section id="sales-data">
+          <Card className="h-full">
+            <CardHeader>
+                <CardTitle>Sales Data</CardTitle>
+                 <div className="relative w-full md:w-64">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
+                </div>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <SortableHeader sortKey="dateObj" type="sales">Date</SortableHeader>
+                      <SortableHeader sortKey="pembeli" type="sales">Buyer</SortableHeader>
+                      <SortableHeader sortKey="paket" type="sales">Package</SortableHeader>
+                      <SortableHeader sortKey="qty" type="sales" className="text-right">Qty</SortableHeader>
+                      <TableHead className="text-right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedSalesData.length > 0 ? (
+                      paginatedSalesData.map((sale) => (
+                        <TooltipProvider key={`${sale.originalIndex}-${sale.pembeli}`}>
+                          <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
+                            <TableCell>{formatDate(sale.dateObj)}</TableCell>
+                            <TableCell className="font-medium">{sale.isAnomalous ? (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p className="font-semibold">AI Anomaly Reason:</p>
+                                        <p>{sale.anomalyReason}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : sale.pembeli}</TableCell>
+                            <TableCell><Badge variant="secondary">{sale.paket}</Badge></TableCell>
+                            <TableCell className="text-right">{sale.qty}</TableCell>
+                            <TableCell className="text-right font-semibold">{formatCurrency(sale.total)}</TableCell>
+                          </TableRow>
+                        </TooltipProvider>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                          {isLoading ? "Loading data..." : "No results found."}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              <div className="flex items-center justify-between pt-4">
+                <p className="text-sm text-muted-foreground">{filteredSalesData.length.toLocaleString('id-ID')} records</p>
+                <PaginationControls currentPage={currentPageSales} totalPages={totalSalesPages} onPageChange={setCurrentPageSales} />
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        <section id="affiliate-summary">
+            <Card className="h-full">
+                <CardHeader>
+                    <CardTitle>Affiliate Summary</CardTitle>
+                    <div className="relative w-full md:w-64">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search affiliate..." className="pl-8" value={affSearch} onChange={e => {setAffSearch(e.target.value); setCurrentPageAff(1);}} />
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <SortableHeader sortKey="name" type="aff">Affiliate</SortableHeader>
+                                    <SortableHeader sortKey="qty" type="aff" className="text-right">Sales Qty</SortableHeader>
+                                    <SortableHeader sortKey="omzet" type="aff" className="text-right">Revenue</SortableHeader>
+                                    <SortableHeader sortKey="komisi" type="aff" className="text-right">Commission</SortableHeader>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedAffiliateData.length > 0 ? (
+                                    paginatedAffiliateData.map(aff => (
+                                        <TableRow key={aff.name}>
+                                            <TableCell className="font-medium">{aff.name}</TableCell>
+                                            <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
+                                            <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                            {isLoading ? "Calculating..." : "No affiliates found."}
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <div className="flex items-center justify-between pt-4">
+                        <p className="text-sm text-muted-foreground">{filteredAffiliateData.length.toLocaleString('id-ID')} affiliates</p>
+                        <PaginationControls currentPage={currentPageAff} totalPages={totalAffPages} onPageChange={setCurrentPageAff} />
+                    </div>
+                </CardContent>
+            </Card>
+        </section>
+      </div>
+
+      <footer className="text-center text-sm text-muted-foreground mt-12 py-4">
+        <p>Powered by BDJ Insights</p>
+      </footer>
+    </div>
+  );
+}

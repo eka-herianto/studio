@@ -324,12 +324,12 @@ export default function DashboardClient() {
       </header>
 
       <section id="summary" className="mb-6">
-        <div className="flex overflow-x-auto space-x-4 pb-4">
-            <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500 min-w-52" />
-            <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600 min-w-52" />
-            <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500 min-w-52" />
-            <SummaryCard title="Komisi (10%)" value={formatCurrency(summaryData.komisi)} icon={<CircleDollarSign />} className="bg-pink-600 min-w-52" />
-            <SummaryCard title="Laba Bersih" value={formatCurrency(summaryData.labaBersih)} icon={<PieChart />} className="bg-emerald-600 min-w-52" />
+        <div className="grid gap-4 md:grid-cols-5">
+            <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500" />
+            <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600" />
+            <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500" />
+            <SummaryCard title="Komisi (10%)" value={formatCurrency(summaryData.komisi)} icon={<CircleDollarSign />} className="bg-pink-600" />
+            <SummaryCard title="Laba Bersih" value={formatCurrency(summaryData.labaBersih)} icon={<PieChart />} className="bg-emerald-600" />
         </div>
       </section>
 
@@ -355,7 +355,7 @@ export default function DashboardClient() {
         </Card>
       </section>
 
-      <div className="space-y-8">
+      <div className="grid gap-8 lg:grid-cols-1">
         <section id="sales-data">
           <Card>
             <CardHeader>
@@ -486,4 +486,5 @@ export default function DashboardClient() {
   );
 }
 
+    
     

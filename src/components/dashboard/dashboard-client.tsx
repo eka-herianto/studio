@@ -438,7 +438,7 @@ export default function DashboardClient() {
                             ) : sale.pembeli}</TableCell>
                             <TableCell><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
-                            <TableCell className="text-right font-semibold">{formatCurrency(sale.total)}</TableCell>
+                            <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
                             <TableCell>{sale.affiliate}</TableCell>
                           </TableRow>
                         </TooltipProvider>
@@ -527,4 +527,3 @@ export default function DashboardClient() {
     
 
     
-

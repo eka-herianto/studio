@@ -425,7 +425,7 @@ export default function DashboardClient() {
                           <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
                             <TableCell>{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                             <TableCell>{formatDate(sale.dateObj)}</TableCell>
-                            <TableCell className="font-medium truncate">{sale.isAnomalous ? (
+                            <TableCell className="font-medium">{sale.isAnomalous ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
@@ -439,7 +439,7 @@ export default function DashboardClient() {
                             <TableCell><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
-                            <TableCell className="truncate">{sale.affiliate}</TableCell>
+                            <TableCell>{sale.affiliate}</TableCell>
                           </TableRow>
                         </TooltipProvider>
                       ))
@@ -490,7 +490,7 @@ export default function DashboardClient() {
                                     paginatedAffiliateData.map((aff, index) => (
                                         <TableRow key={aff.name}>
                                             <TableCell>{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                                            <TableCell className="font-medium truncate">{aff.name}</TableCell>
+                                            <TableCell className="font-medium">{aff.name}</TableCell>
                                             <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
                                             <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
@@ -521,3 +521,5 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    

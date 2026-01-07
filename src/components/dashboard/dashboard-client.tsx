@@ -408,7 +408,7 @@ export default function DashboardClient() {
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-b-0 bg-blue-400 hover:bg-blue-500/90">
+                    <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
                       <TableHead className="text-white">No.</TableHead>
                       <SortableHeader sortKey="dateObj" type="sales" className="text-white">Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales" className="text-white">Buyer</SortableHeader>
@@ -477,7 +477,7 @@ export default function DashboardClient() {
                     <div className="rounded-md border">
                         <Table>
                             <TableHeader>
-                                <TableRow className="border-b-0 bg-green-400 hover:bg-green-500/90">
+                                <TableRow className="border-b-0 bg-green-500 hover:bg-green-600/90">
                                     <TableHead className="text-white">No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff" className="text-white">Affiliate</SortableHeader>
                                     <SortableHeader sortKey="qty" type="aff" className="text-right text-white">Sales Qty</SortableHeader>

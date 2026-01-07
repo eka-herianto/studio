@@ -347,11 +347,11 @@ export default function DashboardClient() {
     setCurrentPageAff(1);
   };
 
-  const SortableHeader = ({ children, sortKey, type, className, style }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string, style?: React.CSSProperties}) => {
+  const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
     const currentSort = type === 'sales' ? salesSort : affSort;
     const isActive = currentSort.key === sortKey;
     return (
-      <TableHead style={style} className={cn("cursor-pointer select-none text-center", className)} onClick={() => handleSort(type, sortKey)}>
+      <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
         <div className="flex items-center justify-center gap-2 group">
           {children}
           {isActive ? (
@@ -574,10 +574,10 @@ export default function DashboardClient() {
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
                                     <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
-                                    <SortableHeader sortKey="name" type="aff" className="text-white" style={{width: '35%'}}>Affiliate</SortableHeader>
-                                    <SortableHeader sortKey="qty" type="aff" className="text-white" style={{width: '15%'}}>Sales Qty</SortableHeader>
-                                    <SortableHeader sortKey="omzet" type="aff" className="text-white" style={{width: '20%'}}>Revenue</SortableHeader>
-                                    <SortableHeader sortKey="komisi" type="aff" className="text-white" style={{width: '20%'}}>Commission</SortableHeader>
+                                    <SortableHeader sortKey="name" type="aff" className="text-white text-center" style={{width: '35%'}}>Affiliate</SortableHeader>
+                                    <SortableHeader sortKey="qty" type="aff" className="text-white text-center" style={{width: '15%'}}>Sales Qty</SortableHeader>
+                                    <SortableHeader sortKey="omzet" type="aff" className="text-white text-center" style={{width: '20%'}}>Revenue</SortableHeader>
+                                    <SortableHeader sortKey="komisi" type="aff" className="text-white text-center" style={{width: '20%'}}>Commission</SortableHeader>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

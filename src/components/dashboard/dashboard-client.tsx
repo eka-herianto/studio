@@ -479,7 +479,7 @@ export default function DashboardClient() {
                  <div className="flex flex-col md:flex-row items-center gap-2">
                     <div className="relative w-full md:w-64">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
+                        <Input placeholder="Search..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
                     </div>
                      <Select value={datePreset} onValueChange={(value) => {setDatePreset(value as DatePreset); setCurrentPageSales(1);}}>
                       <SelectTrigger className="w-full md:w-[180px]">
@@ -633,3 +633,4 @@ export default function DashboardClient() {
 
     
 
+    

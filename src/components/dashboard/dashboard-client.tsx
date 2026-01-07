@@ -32,6 +32,14 @@ import {
   ArrowUp,
   ArrowDown
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
 import { parseCSV, formatCurrency, formatDate, cn } from "@/lib/utils";
@@ -57,6 +65,7 @@ export default function DashboardClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [salesSearch, setSalesSearch] = useState("");
+  const [selectedAffiliate, setSelectedAffiliate] = useState<string>("");
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
   const [currentPageSales, setCurrentPageSales] = useState(1);
 
@@ -222,6 +231,9 @@ export default function DashboardClient() {
         d.affiliate.toLowerCase().includes(salesSearch.toLowerCase())
       );
     }
+    if (selectedAffiliate && selectedAffiliate !== "all") {
+      data = data.filter(d => d.affiliate === selectedAffiliate);
+    }
     data.sort((a, b) => {
       const key = salesSort.key;
       const dir = salesSort.dir === "asc" ? 1 : -1;
@@ -232,7 +244,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, salesSort]);
+  }, [processedSalesData, salesSearch, selectedAffiliate, salesSort]);
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -275,6 +287,7 @@ export default function DashboardClient() {
 
   const handleResetSales = () => {
     setSalesSearch("");
+    setSelectedAffiliate("all");
     setSalesSort({ key: 'dateObj', dir: 'desc' });
     setCurrentPageSales(1);
   };
@@ -325,6 +338,11 @@ export default function DashboardClient() {
     if (name.includes('hardcover_en')) return 'bg-orange-100 text-orange-800 border-orange-200';
     return 'bg-gray-100 text-gray-800 border-gray-200';
   };
+
+  const affiliateOptions = useMemo(() => {
+    const uniqueAffiliates = [...new Set(allData.map(item => item.affiliate || "Umum"))];
+    return uniqueAffiliates.sort();
+  }, [allData]);
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
@@ -396,11 +414,20 @@ export default function DashboardClient() {
           <Card>
             <CardHeader>
                 <CardTitle>Sales Data</CardTitle>
-                 <div className="flex items-center gap-2">
+                 <div className="flex flex-col md:flex-row items-center gap-2">
                     <div className="relative w-full md:w-64">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
                     </div>
+                    <Select value={selectedAffiliate} onValueChange={value => { setSelectedAffiliate(value); setCurrentPageSales(1);}}>
+                      <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Filter by Affiliate" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tampilkan semua</SelectItem>
+                        {affiliateOptions.map(aff => <SelectItem key={aff} value={aff}>{aff}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
             </CardHeader>
@@ -477,7 +504,7 @@ export default function DashboardClient() {
                     <div className="rounded-md border">
                         <Table style={{tableLayout: 'fixed'}}>
                             <TableHeader>
-                                <TableRow className="border-b-0 bg-green-600 hover:bg-green-700/90">
+                                <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
                                     <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff" className="text-white" style={{width: '35%'}}>Affiliate</SortableHeader>
                                     <SortableHeader sortKey="qty" type="aff" className="text-white" style={{width: '15%'}}>Sales Qty</SortableHeader>

@@ -65,7 +65,8 @@ export default function DashboardClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [salesSearch, setSalesSearch] = useState("");
-  const [selectedAffiliate, setSelectedAffiliate] = useState<string>("");
+  const [selectedAffiliate, setSelectedAffiliate] = useState<string>("all");
+  const [selectedDateRange, setSelectedDateRange] = useState<string>("all");
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
   const [currentPageSales, setCurrentPageSales] = useState(1);
 
@@ -234,6 +235,27 @@ export default function DashboardClient() {
     if (selectedAffiliate && selectedAffiliate !== "all") {
       data = data.filter(d => d.affiliate === selectedAffiliate);
     }
+    if (selectedDateRange && selectedDateRange !== "all") {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        
+        data = data.filter(d => {
+            if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
+            
+            const saleDate = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate());
+            
+            switch(selectedDateRange) {
+                case 'today':
+                    return saleDate.getTime() === today.getTime();
+                case 'this_month':
+                    return saleDate.getMonth() === today.getMonth() && saleDate.getFullYear() === today.getFullYear();
+                case 'this_year':
+                    return saleDate.getFullYear() === today.getFullYear();
+                default:
+                    return true;
+            }
+        });
+    }
     data.sort((a, b) => {
       const key = salesSort.key;
       const dir = salesSort.dir === "asc" ? 1 : -1;
@@ -244,7 +266,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, selectedAffiliate, salesSort]);
+  }, [processedSalesData, salesSearch, selectedAffiliate, selectedDateRange, salesSort]);
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -288,6 +310,7 @@ export default function DashboardClient() {
   const handleResetSales = () => {
     setSalesSearch("");
     setSelectedAffiliate("all");
+    setSelectedDateRange("all");
     setSalesSort({ key: 'dateObj', dir: 'desc' });
     setCurrentPageSales(1);
   };
@@ -427,6 +450,17 @@ export default function DashboardClient() {
                         <SelectItem value="all">Tampilkan semua</SelectItem>
                         {affiliateOptions.map(aff => <SelectItem key={aff} value={aff}>{aff}</SelectItem>)}
                       </SelectContent>
+                    </Select>
+                    <Select value={selectedDateRange} onValueChange={value => { setSelectedDateRange(value); setCurrentPageSales(1); }}>
+                        <SelectTrigger className="w-full md:w-[180px]">
+                            <SelectValue placeholder="Filter by Date" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Semua</SelectItem>
+                            <SelectItem value="today">Hari Ini</SelectItem>
+                            <SelectItem value="this_month">Bulan Ini</SelectItem>
+                            <SelectItem value="this_year">Tahun Ini</SelectItem>
+                        </SelectContent>
                     </Select>
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>

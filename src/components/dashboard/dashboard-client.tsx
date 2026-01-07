@@ -293,6 +293,11 @@ export default function DashboardClient() {
     });
     return data;
   }, [processedSalesData, salesSearch, selectedAffiliate, datePreset, salesSort]);
+  
+  const totalFilteredQty = useMemo(() => {
+    return filteredSalesData.reduce((sum, sale) => sum + sale.qty, 0);
+  }, [filteredSalesData]);
+
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -347,11 +352,11 @@ export default function DashboardClient() {
     setCurrentPageAff(1);
   };
 
-  const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
+  const SortableHeader = ({ children, sortKey, type, className, style }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string, style?: React.CSSProperties}) => {
     const currentSort = type === 'sales' ? salesSort : affSort;
     const isActive = currentSort.key === sortKey;
     return (
-      <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
+      <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)} style={style}>
         <div className="flex items-center justify-center gap-2 group">
           {children}
           {isActive ? (
@@ -549,7 +554,14 @@ export default function DashboardClient() {
                 </Table>
               </div>
               <div className="flex items-center justify-between pt-4">
-                <p className="text-sm text-muted-foreground">{filteredSalesData.length.toLocaleString('id-ID')} records</p>
+                 <div className="text-sm text-muted-foreground">
+                  {filteredSalesData.length.toLocaleString('id-ID')} records
+                  {selectedAffiliate !== 'all' && (
+                    <span className="ml-4 font-medium text-primary">
+                      Total Qty for {selectedAffiliate}: {totalFilteredQty.toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
                 <PaginationControls currentPage={currentPageSales} totalPages={totalSalesPages} onPageChange={setCurrentPageSales} />
               </div>
             </CardContent>
@@ -620,3 +632,4 @@ export default function DashboardClient() {
     
 
     
+

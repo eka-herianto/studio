@@ -574,9 +574,9 @@ export default function DashboardClient() {
               <div className="flex items-center justify-between pt-4">
                  <div className="text-sm text-muted-foreground">
                   {filteredSalesData.length.toLocaleString('id-ID')} records
-                  {selectedAffiliate !== 'all' && (
+                  {(selectedAffiliate !== 'all' || selectedPackage !== 'all') && (
                     <span className="ml-4 font-medium text-primary">
-                      Total Qty for {selectedAffiliate}: {totalFilteredQty.toLocaleString('id-ID')}
+                      Total Qty: {totalFilteredQty.toLocaleString('id-ID')}
                     </span>
                   )}
                 </div>

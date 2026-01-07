@@ -30,12 +30,13 @@ import {
 } from "lucide-react";
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly } from "@/lib/types";
-import { parseCSV, formatCurrency, formatDate, cn } from "@/lib/utils";
+import { parseCSV, formatCurrency, formatDate } from "@/lib/utils";
 import { detectAnomalousSales } from "@/app/actions";
 import { SummaryCard } from "./summary-card";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
@@ -70,7 +71,7 @@ export default function DashboardClient() {
         csvUrl = url.replace('pubhtml', 'pub?output=csv');
       }
       
-      const res = await fetch(csvUrl + (csvUrl.includes('?') ? '&' : '') + 'cache_bust=' + Date.now());
+      const res = await fetch(csvUrl + (csvUrl.includes('?') ? '&' : '?') + 'cache_bust=' + Date.now());
       if (!res.ok) throw new Error("Failed to fetch spreadsheet data. Check URL and permissions.");
       
       const text = await res.text();
@@ -465,9 +466,6 @@ export default function DashboardClient() {
       </footer>
     </div>
   );
-
-    
-
-    
+}
 
     

@@ -43,7 +43,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
-import { addDays, format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, sub } from "date-fns";
+import { addDays, format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, sub, startOfYear, endOfYear, getYear } from "date-fns";
 
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
@@ -61,6 +61,7 @@ const ITEMS_PER_PAGE = 20;
 
 type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "total" | "affiliate";
 type SortKeyAff = "name" | "qty" | "omzet" | "komisi";
+type DatePreset = 'all' | 'today' | 'thisWeek' | 'thisMonth' | 'thisYear' | 'lastYear';
 
 export default function DashboardClient() {
   const [allData, setAllData] = useState<Sale[]>([]);
@@ -72,7 +73,7 @@ export default function DashboardClient() {
 
   const [salesSearch, setSalesSearch] = useState("");
   const [selectedAffiliate, setSelectedAffiliate] = useState<string>("all");
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [datePreset, setDatePreset] = useState<DatePreset>('all');
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
   const [currentPageSales, setCurrentPageSales] = useState(1);
 
@@ -241,15 +242,45 @@ export default function DashboardClient() {
     if (selectedAffiliate && selectedAffiliate !== "all") {
       data = data.filter(d => d.affiliate === selectedAffiliate);
     }
-    if (dateRange?.from) {
+    
+    if (datePreset !== 'all') {
+      const now = new Date();
+      let fromDate: Date | undefined, toDate: Date | undefined;
+
+      switch (datePreset) {
+        case 'today':
+          fromDate = new Date(now.setHours(0, 0, 0, 0));
+          toDate = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case 'thisWeek':
+          fromDate = startOfWeek(now);
+          toDate = endOfWeek(now);
+          break;
+        case 'thisMonth':
+          fromDate = startOfMonth(now);
+          toDate = endOfMonth(now);
+          break;
+        case 'thisYear':
+          fromDate = startOfYear(now);
+          toDate = endOfYear(now);
+          break;
+        case 'lastYear':
+          const lastYear = getYear(now) - 1;
+          fromDate = startOfYear(new Date(lastYear, 0, 1));
+          toDate = endOfYear(new Date(lastYear, 11, 31));
+          break;
+      }
+
+      if(fromDate && toDate) {
+        const finalFromDate = fromDate;
+        const finalToDate = toDate;
         data = data.filter(d => {
-            if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
-            const saleDate = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate());
-            const fromDate = new Date(dateRange.from!.getFullYear(), dateRange.from!.getMonth(), dateRange.from!.getDate());
-            const toDate = dateRange.to ? new Date(dateRange.to.getFullYear(), dateRange.to.getMonth(), dateRange.to.getDate()) : fromDate;
-            return saleDate >= fromDate && saleDate <= toDate;
+          if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
+          return d.dateObj >= finalFromDate && d.dateObj <= finalToDate;
         });
+      }
     }
+
 
     data.sort((a, b) => {
       const key = salesSort.key;
@@ -261,7 +292,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, selectedAffiliate, dateRange, salesSort]);
+  }, [processedSalesData, salesSearch, selectedAffiliate, datePreset, salesSort]);
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -305,7 +336,7 @@ export default function DashboardClient() {
   const handleResetSales = () => {
     setSalesSearch("");
     setSelectedAffiliate("all");
-    setDateRange(undefined);
+    setDatePreset('all');
     setSalesSort({ key: 'dateObj', dir: 'desc' });
     setCurrentPageSales(1);
   };
@@ -320,7 +351,7 @@ export default function DashboardClient() {
     const currentSort = type === 'sales' ? salesSort : affSort;
     const isActive = currentSort.key === sortKey;
     return (
-      <TableHead style={style} className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
+      <TableHead style={style} className={cn("cursor-pointer select-none text-center", className)} onClick={() => handleSort(type, sortKey)}>
         <div className="flex items-center justify-center gap-2 group">
           {children}
           {isActive ? (
@@ -362,104 +393,13 @@ export default function DashboardClient() {
     return uniqueAffiliates.sort();
   }, [allData]);
 
-  const DateRangePicker = () => {
-    const [open, setOpen] = useState(false);
-
-    const setDatePreset = (preset: 'today' | 'yesterday' | 'last7' | 'last30' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth') => {
-      const now = new Date();
-      switch (preset) {
-        case 'today':
-          setDateRange({ from: now, to: now });
-          break;
-        case 'yesterday':
-          const yesterday = sub(now, { days: 1 });
-          setDateRange({ from: yesterday, to: yesterday });
-          break;
-        case 'last7':
-          setDateRange({ from: sub(now, { days: 6 }), to: now });
-          break;
-        case 'last30':
-          setDateRange({ from: sub(now, { days: 29 }), to: now });
-          break;
-        case 'thisWeek':
-          setDateRange({ from: startOfWeek(now), to: endOfWeek(now) });
-          break;
-        case 'lastWeek':
-           const lastWeekStart = startOfWeek(sub(now, { weeks: 1 }));
-           const lastWeekEnd = endOfWeek(sub(now, { weeks: 1 }));
-           setDateRange({ from: lastWeekStart, to: lastWeekEnd });
-          break;
-        case 'thisMonth':
-          setDateRange({ from: startOfMonth(now), to: endOfMonth(now) });
-          break;
-        case 'lastMonth':
-          const lastMonthStart = startOfMonth(sub(now, { months: 1 }));
-          const lastMonthEnd = endOfMonth(sub(now, { months: 1 }));
-          setDateRange({ from: lastMonthStart, to: lastMonthEnd });
-          break;
-      }
-      setOpen(false);
-    }
-
-    const presets = [
-        { label: 'Today', value: 'today' },
-        { label: 'Yesterday', value: 'yesterday' },
-        { label: 'Last 7 Days', value: 'last7' },
-        { label: 'Last 30 Days', value: 'last30' },
-        { label: 'This Week', value: 'thisWeek' },
-        { label: 'Last Week', value: 'lastWeek' },
-        { label: 'This Month', value: 'thisMonth' },
-        { label: 'Last Month', value: 'lastMonth' },
-    ] as const;
-
-    return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            id="date"
-            variant={"outline"}
-            className={cn(
-              "w-full md:w-[300px] justify-start text-left font-normal",
-              !dateRange && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {dateRange?.from ? (
-              dateRange.to ? (
-                <>
-                  {format(dateRange.from, "LLL dd, y")} -{" "}
-                  {format(dateRange.to, "LLL dd, y")}
-                </>
-              ) : (
-                format(dateRange.from, "LLL dd, y")
-              )
-            ) : (
-              <span>Pick a date range</span>
-            )}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="flex flex-col sm:flex-row w-auto p-0" align="start">
-          <div className="flex flex-col space-y-2 border-r p-4">
-              <span className='text-sm font-semibold text-foreground'>Presets</span>
-              <Separator />
-              {presets.map(preset => (
-                <Button key={preset.value} variant="ghost" className='justify-start' onClick={() => setDatePreset(preset.value)}>
-                    {preset.label}
-                </Button>
-              ))}
-          </div>
-          <Calendar
-            initialFocus
-            mode="range"
-            defaultMonth={dateRange?.from}
-            selected={dateRange}
-            onSelect={setDateRange}
-            numberOfMonths={1}
-          />
-        </PopoverContent>
-      </Popover>
-    )
-  }
+  const datePresets = [
+    { label: 'Today', value: 'today' },
+    { label: 'This Week', value: 'thisWeek' },
+    { label: 'This Month', value: 'thisMonth' },
+    { label: 'This Year', value: 'thisYear' },
+    { label: 'Last Year', value: 'lastYear' },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
@@ -536,29 +476,39 @@ export default function DashboardClient() {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
                     </div>
+                     <Select value={datePreset} onValueChange={(value) => {setDatePreset(value as DatePreset); setCurrentPageSales(1);}}>
+                      <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Filter by Date" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Show All</SelectItem>
+                        {datePresets.map(preset => (
+                          <SelectItem key={preset.value} value={preset.value}>{preset.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Select value={selectedAffiliate} onValueChange={value => { setSelectedAffiliate(value); setCurrentPageSales(1);}}>
                       <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder="Filter by Affiliate" />
+                        <SelectValue placeholder="Short By Affiliate" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Tampilkan semua</SelectItem>
                         {affiliateOptions.map(aff => <SelectItem key={aff} value={aff}>{aff}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <DateRangePicker />
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
             </CardHeader>
             <CardContent>
               <div className="rounded-md border">
-                <Table style={{tableLayout: 'fixed'}}>
+                <Table style={{tableLayout: 'fixed', width: '100%'}}>
                   <TableHeader>
                     <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
                       <TableHead className="text-white text-center" style={{width: '5%'}}>No.</TableHead>
-                      <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '15%'}}>Date</SortableHeader>
-                      <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '20%'}}>Buyer</SortableHeader>
-                      <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '20%'}}>Package</SortableHeader>
-                      <SortableHeader sortKey="qty" type="sales" className="text-white" style={{width: '5%'}}>Qty</SortableHeader>
+                      <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '12%'}}>Date</SortableHeader>
+                      <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '23%'}}>Buyer</SortableHeader>
+                      <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '18%'}}>Package</SortableHeader>
+                      <SortableHeader sortKey="qty" type="sales" className="text-white" style={{width: '7%'}}>Qty</SortableHeader>
                       <SortableHeader sortKey="total" type="sales" className="text-white" style={{width: '15%'}}>Total</SortableHeader>
                       <SortableHeader sortKey="affiliate" type="sales" className="text-white" style={{width: '20%'}}>Affiliate</SortableHeader>
                     </TableRow>
@@ -570,7 +520,7 @@ export default function DashboardClient() {
                           <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
                             <TableCell className="text-center">{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                             <TableCell className="text-center">{formatDate(sale.dateObj)}</TableCell>
-                            <TableCell className="font-medium break-words">{sale.isAnomalous ? (
+                            <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{sale.isAnomalous ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
@@ -584,7 +534,7 @@ export default function DashboardClient() {
                             <TableCell className="text-center"><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
                             <TableCell className="text-center">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
-                            <TableCell className="break-words">{sale.affiliate}</TableCell>
+                            <TableCell style={{wordBreak: 'break-word'}}>{sale.affiliate}</TableCell>
                           </TableRow>
                         </TooltipProvider>
                       ))
@@ -620,7 +570,7 @@ export default function DashboardClient() {
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
-                        <Table style={{tableLayout: 'fixed'}}>
+                        <Table style={{tableLayout: 'fixed', width: '100%'}}>
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
                                     <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
@@ -635,7 +585,7 @@ export default function DashboardClient() {
                                     paginatedAffiliateData.map((aff, index) => (
                                         <TableRow key={aff.name}>
                                             <TableCell className="text-center">{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                                            <TableCell className="font-medium break-words">{aff.name}</TableCell>
+                                            <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{aff.name}</TableCell>
                                             <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
                                             <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
@@ -666,5 +616,7 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    
 
     

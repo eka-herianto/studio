@@ -43,7 +43,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
-import { addDays, format } from "date-fns";
+import { addDays, format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, sub } from "date-fns";
 
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
@@ -53,6 +53,7 @@ import { SummaryCard } from "./summary-card";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Separator } from '@/components/ui/separator';
 
 
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
@@ -361,6 +362,105 @@ export default function DashboardClient() {
     return uniqueAffiliates.sort();
   }, [allData]);
 
+  const DateRangePicker = () => {
+    const [open, setOpen] = useState(false);
+
+    const setDatePreset = (preset: 'today' | 'yesterday' | 'last7' | 'last30' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth') => {
+      const now = new Date();
+      switch (preset) {
+        case 'today':
+          setDateRange({ from: now, to: now });
+          break;
+        case 'yesterday':
+          const yesterday = sub(now, { days: 1 });
+          setDateRange({ from: yesterday, to: yesterday });
+          break;
+        case 'last7':
+          setDateRange({ from: sub(now, { days: 6 }), to: now });
+          break;
+        case 'last30':
+          setDateRange({ from: sub(now, { days: 29 }), to: now });
+          break;
+        case 'thisWeek':
+          setDateRange({ from: startOfWeek(now), to: endOfWeek(now) });
+          break;
+        case 'lastWeek':
+           const lastWeekStart = startOfWeek(sub(now, { weeks: 1 }));
+           const lastWeekEnd = endOfWeek(sub(now, { weeks: 1 }));
+           setDateRange({ from: lastWeekStart, to: lastWeekEnd });
+          break;
+        case 'thisMonth':
+          setDateRange({ from: startOfMonth(now), to: endOfMonth(now) });
+          break;
+        case 'lastMonth':
+          const lastMonthStart = startOfMonth(sub(now, { months: 1 }));
+          const lastMonthEnd = endOfMonth(sub(now, { months: 1 }));
+          setDateRange({ from: lastMonthStart, to: lastMonthEnd });
+          break;
+      }
+      setOpen(false);
+    }
+
+    const presets = [
+        { label: 'Today', value: 'today' },
+        { label: 'Yesterday', value: 'yesterday' },
+        { label: 'Last 7 Days', value: 'last7' },
+        { label: 'Last 30 Days', value: 'last30' },
+        { label: 'This Week', value: 'thisWeek' },
+        { label: 'Last Week', value: 'lastWeek' },
+        { label: 'This Month', value: 'thisMonth' },
+        { label: 'Last Month', value: 'lastMonth' },
+    ] as const;
+
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id="date"
+            variant={"outline"}
+            className={cn(
+              "w-full md:w-[300px] justify-start text-left font-normal",
+              !dateRange && "text-muted-foreground"
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {dateRange?.from ? (
+              dateRange.to ? (
+                <>
+                  {format(dateRange.from, "LLL dd, y")} -{" "}
+                  {format(dateRange.to, "LLL dd, y")}
+                </>
+              ) : (
+                format(dateRange.from, "LLL dd, y")
+              )
+            ) : (
+              <span>Pick a date range</span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="flex flex-col sm:flex-row w-auto p-0" align="start">
+          <div className="flex flex-col space-y-2 border-r p-4">
+              <span className='text-sm font-semibold text-foreground'>Presets</span>
+              <Separator />
+              {presets.map(preset => (
+                <Button key={preset.value} variant="ghost" className='justify-start' onClick={() => setDatePreset(preset.value)}>
+                    {preset.label}
+                </Button>
+              ))}
+          </div>
+          <Calendar
+            initialFocus
+            mode="range"
+            defaultMonth={dateRange?.from}
+            selected={dateRange}
+            onSelect={setDateRange}
+            numberOfMonths={1}
+          />
+        </PopoverContent>
+      </Popover>
+    )
+  }
+
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
@@ -445,44 +545,7 @@ export default function DashboardClient() {
                         {affiliateOptions.map(aff => <SelectItem key={aff} value={aff}>{aff}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <div className={cn("grid gap-2")}>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id="date"
-                            variant={"outline"}
-                            className={cn(
-                              "w-[300px] justify-start text-left font-normal",
-                              !dateRange && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {dateRange?.from ? (
-                              dateRange.to ? (
-                                <>
-                                  {format(dateRange.from, "LLL dd, y")} -{" "}
-                                  {format(dateRange.to, "LLL dd, y")}
-                                </>
-                              ) : (
-                                format(dateRange.from, "LLL dd, y")
-                              )
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            initialFocus
-                            mode="range"
-                            defaultMonth={dateRange?.from}
-                            selected={dateRange}
-                            onSelect={setDateRange}
-                            numberOfMonths={2}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
+                    <DateRangePicker />
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
             </CardHeader>

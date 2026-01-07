@@ -506,7 +506,7 @@ export default function DashboardClient() {
             </CardHeader>
             <CardContent>
               <div className="rounded-md border">
-                <Table style={{tableLayout: 'fixed', width: '100%'}}>
+                <table style={{tableLayout: 'fixed', width: '100%'}}>
                   <TableHeader>
                     <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
                       <TableHead className="text-white text-center" style={{width: '5%'}}>No.</TableHead>
@@ -551,7 +551,7 @@ export default function DashboardClient() {
                       </TableRow>
                     )}
                   </TableBody>
-                </Table>
+                </table>
               </div>
               <div className="flex items-center justify-between pt-4">
                  <div className="text-sm text-muted-foreground">
@@ -582,7 +582,7 @@ export default function DashboardClient() {
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
-                        <Table style={{tableLayout: 'fixed', width: '100%'}}>
+                        <table style={{tableLayout: 'fixed', width: '100%'}}>
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
                                     <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
@@ -611,7 +611,7 @@ export default function DashboardClient() {
                                     </TableRow>
                                 )}
                             </TableBody>
-                        </Table>
+                        </table>
                     </div>
                     <div className="flex items-center justify-between pt-4">
                         <p className="text-sm text-muted-foreground">{filteredAffiliateData.length.toLocaleString('id-ID')} affiliates</p>
@@ -628,6 +628,8 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    
 
     
 

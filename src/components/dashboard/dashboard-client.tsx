@@ -176,14 +176,14 @@ export default function DashboardClient() {
     const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
     
     processedSalesData.forEach(sale => {
-        newSummaryData.totalUnit += sale.qty;
-        newSummaryData.uangMasuk += sale.total; 
-        
         const product = PRODUCTS.find(p => p.name.toLowerCase() === sale.paket.toLowerCase());
         const productPrice = product ? product.price : 0;
         const productRevenue = sale.qty * productPrice;
-        newSummaryData.omzetProduk += productRevenue;
 
+        newSummaryData.totalUnit += sale.qty;
+        newSummaryData.uangMasuk += sale.total;
+        newSummaryData.omzetProduk += productRevenue;
+        
         if (sale.paket && sale.paket !== "-") {
             newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;
         }
@@ -197,16 +197,16 @@ export default function DashboardClient() {
     });
     
     const commissionRate = 0.10; // 10%
-    let totalAffiliateCommission = 0;
     
     const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => {
       const commission = aff.name !== "Umum" ? aff.omzet * commissionRate : 0;
-      totalAffiliateCommission += commission;
       return {
         ...aff,
         komisi: commission,
       };
     });
+
+    const totalAffiliateCommission = newAffiliateSummaries.reduce((acc, aff) => acc + aff.komisi, 0);
 
     newSummaryData.komisi = totalAffiliateCommission;
     newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
@@ -477,7 +477,7 @@ export default function DashboardClient() {
                     <div className="rounded-md border">
                         <Table>
                             <TableHeader>
-                                <TableRow className="border-b-0 bg-green-500 hover:bg-green-600/90">
+                                <TableRow className="border-b-0 bg-green-600 hover:bg-green-700/90">
                                     <TableHead className="text-white">No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff" className="text-white">Affiliate</SortableHeader>
                                     <SortableHeader sortKey="qty" type="aff" className="text-right text-white">Sales Qty</SortableHeader>
@@ -527,3 +527,4 @@ export default function DashboardClient() {
     
 
     
+

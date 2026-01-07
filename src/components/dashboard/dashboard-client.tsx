@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, ChangeEvent, useRef } from 'react';
@@ -28,10 +29,12 @@ import {
   Sparkles,
   Wallet,
   X,
+  ArrowUp,
+  ArrowDown
 } from "lucide-react";
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
-import { parseCSV, formatCurrency, formatDate } from "@/lib/utils";
+import { parseCSV, formatCurrency, formatDate, cn } from "@/lib/utils";
 import { detectAnomalousSales } from "@/app/actions";
 import { SummaryCard } from "./summary-card";
 import { useToast } from "@/hooks/use-toast";
@@ -42,7 +45,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
 const ITEMS_PER_PAGE = 20;
 
-type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "affiliate" | "total";
+type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "total" | "affiliate";
 type SortKeyAff = "name" | "qty" | "omzet" | "komisi";
 
 export default function DashboardClient() {
@@ -283,13 +286,22 @@ export default function DashboardClient() {
 
   const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
     const currentSort = type === 'sales' ? salesSort : affSort;
+    const isActive = currentSort.key === sortKey;
     return (
-        <TableHead className={`cursor-pointer hover:bg-muted/50 ${className}`} onClick={() => handleSort(type, sortKey)}>
-            <div className="flex items-center gap-2">
-                {children}
-                {currentSort.key === sortKey ? (currentSort.dir === 'asc' ? '▲' : '▼') : <ArrowUpDown className="h-3 w-3 text-muted-foreground" />}
-            </div>
-        </TableHead>
+      <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
+        <div className="flex items-center gap-2 group">
+          {children}
+          {isActive ? (
+            currentSort.dir === 'asc' ? (
+              <ArrowUp className="h-4 w-4" />
+            ) : (
+              <ArrowDown className="h-4 w-4" />
+            )
+          ) : (
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground/50 group-hover:text-muted-foreground" />
+          )}
+        </div>
+      </TableHead>
     );
   };
   

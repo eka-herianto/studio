@@ -285,11 +285,11 @@ export default function DashboardClient() {
     setCurrentPageAff(1);
   };
 
-  const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
+  const SortableHeader = ({ children, sortKey, type, className, style }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string, style?: React.CSSProperties}) => {
     const currentSort = type === 'sales' ? salesSort : affSort;
     const isActive = currentSort.key === sortKey;
     return (
-      <TableHead className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
+      <TableHead style={style} className={cn("cursor-pointer select-none", className)} onClick={() => handleSort(type, sortKey)}>
         <div className="flex items-center gap-2 group">
           {children}
           {isActive ? (
@@ -409,13 +409,13 @@ export default function DashboardClient() {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
-                      <TableHead className="text-white">No.</TableHead>
-                      <SortableHeader sortKey="dateObj" type="sales" className="text-white">Date</SortableHeader>
-                      <SortableHeader sortKey="pembeli" type="sales" className="text-white">Buyer</SortableHeader>
-                      <SortableHeader sortKey="paket" type="sales" className="text-white">Package</SortableHeader>
-                      <SortableHeader sortKey="qty" type="sales" className="text-right text-white">Qty</SortableHeader>
-                      <SortableHeader sortKey="total" type="sales" className="text-right text-white">Total</SortableHeader>
-                      <SortableHeader sortKey="affiliate" type="sales" className="text-white">Affiliate</SortableHeader>
+                      <TableHead className="text-white" style={{width: '5%'}}>No.</TableHead>
+                      <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '15%'}}>Date</SortableHeader>
+                      <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '20%'}}>Buyer</SortableHeader>
+                      <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '20%'}}>Package</SortableHeader>
+                      <SortableHeader sortKey="qty" type="sales" className="text-right text-white" style={{width: '5%'}}>Qty</SortableHeader>
+                      <SortableHeader sortKey="total" type="sales" className="text-right text-white" style={{width: '15%'}}>Total</SortableHeader>
+                      <SortableHeader sortKey="affiliate" type="sales" className="text-white" style={{width: '20%'}}>Affiliate</SortableHeader>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -425,7 +425,7 @@ export default function DashboardClient() {
                           <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
                             <TableCell>{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                             <TableCell>{formatDate(sale.dateObj)}</TableCell>
-                            <TableCell className="font-medium">{sale.isAnomalous ? (
+                            <TableCell className="font-medium truncate">{sale.isAnomalous ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
@@ -439,7 +439,7 @@ export default function DashboardClient() {
                             <TableCell><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
-                            <TableCell>{sale.affiliate}</TableCell>
+                            <TableCell className="truncate">{sale.affiliate}</TableCell>
                           </TableRow>
                         </TooltipProvider>
                       ))
@@ -478,11 +478,11 @@ export default function DashboardClient() {
                         <Table>
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-600 hover:bg-green-700/90">
-                                    <TableHead className="text-white">No.</TableHead>
-                                    <SortableHeader sortKey="name" type="aff" className="text-white">Affiliate</SortableHeader>
-                                    <SortableHeader sortKey="qty" type="aff" className="text-right text-white">Sales Qty</SortableHeader>
-                                    <SortableHeader sortKey="omzet" type="aff" className="text-right text-white">Revenue</SortableHeader>
-                                    <SortableHeader sortKey="komisi" type="aff" className="text-right text-white">Commission</SortableHeader>
+                                    <TableHead className="text-white" style={{width: '10%'}}>No.</TableHead>
+                                    <SortableHeader sortKey="name" type="aff" className="text-white" style={{width: '35%'}}>Affiliate</SortableHeader>
+                                    <SortableHeader sortKey="qty" type="aff" className="text-right text-white" style={{width: '15%'}}>Sales Qty</SortableHeader>
+                                    <SortableHeader sortKey="omzet" type="aff" className="text-right text-white" style={{width: '20%'}}>Revenue</SortableHeader>
+                                    <SortableHeader sortKey="komisi" type="aff" className="text-right text-white" style={{width: '20%'}}>Commission</SortableHeader>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -490,7 +490,7 @@ export default function DashboardClient() {
                                     paginatedAffiliateData.map((aff, index) => (
                                         <TableRow key={aff.name}>
                                             <TableCell>{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                                            <TableCell className="font-medium">{aff.name}</TableCell>
+                                            <TableCell className="font-medium truncate">{aff.name}</TableCell>
                                             <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
                                             <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
@@ -521,9 +521,3 @@ export default function DashboardClient() {
     </div>
   );
 }
-
-    
-
-    
-
-    

@@ -72,6 +72,7 @@ export default function DashboardClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [salesSearch, setSalesSearch] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState<string>("all");
   const [selectedAffiliate, setSelectedAffiliate] = useState<string>("all");
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
@@ -239,6 +240,9 @@ export default function DashboardClient() {
         d.affiliate.toLowerCase().includes(salesSearch.toLowerCase())
       );
     }
+    if (selectedPackage && selectedPackage !== "all") {
+      data = data.filter(d => d.paket === selectedPackage);
+    }
     if (selectedAffiliate && selectedAffiliate !== "all") {
       data = data.filter(d => d.affiliate === selectedAffiliate);
     }
@@ -292,7 +296,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, selectedAffiliate, datePreset, salesSort]);
+  }, [processedSalesData, salesSearch, selectedPackage, selectedAffiliate, datePreset, salesSort]);
   
   const totalFilteredQty = useMemo(() => {
     return filteredSalesData.reduce((sum, sale) => sum + sale.qty, 0);
@@ -340,6 +344,7 @@ export default function DashboardClient() {
 
   const handleResetSales = () => {
     setSalesSearch("");
+    setSelectedPackage("all");
     setSelectedAffiliate("all");
     setDatePreset('all');
     setSalesSort({ key: 'dateObj', dir: 'desc' });
@@ -397,6 +402,10 @@ export default function DashboardClient() {
     const uniqueAffiliates = [...new Set(allData.map(item => item.affiliate || "Umum"))];
     return uniqueAffiliates.sort();
   }, [allData]);
+
+  const packageOptions = useMemo(() => {
+    return PRODUCTS.map(p => p.name);
+  }, []);
 
   const datePresets = [
     { label: 'Today', value: 'today' },
@@ -490,6 +499,15 @@ export default function DashboardClient() {
                         {datePresets.map(preset => (
                           <SelectItem key={preset.value} value={preset.value}>{preset.label}</SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={selectedPackage} onValueChange={value => { setSelectedPackage(value); setCurrentPageSales(1);}}>
+                      <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="Filter by Package" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Packages</SelectItem>
+                        {packageOptions.map(pkg => <SelectItem key={pkg} value={pkg}>{pkg}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <Select value={selectedAffiliate} onValueChange={value => { setSelectedAffiliate(value); setCurrentPageSales(1);}}>
@@ -628,6 +646,8 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    
 
     
 

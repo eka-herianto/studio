@@ -347,6 +347,7 @@ export default function DashboardClient() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>No.</TableHead>
                       <SortableHeader sortKey="dateObj" type="sales">Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales">Buyer</SortableHeader>
                       <SortableHeader sortKey="paket" type="sales">Package</SortableHeader>
@@ -356,9 +357,10 @@ export default function DashboardClient() {
                   </TableHeader>
                   <TableBody>
                     {paginatedSalesData.length > 0 ? (
-                      paginatedSalesData.map((sale) => (
+                      paginatedSalesData.map((sale, index) => (
                         <TooltipProvider key={`${sale.originalIndex}-${sale.pembeli}`}>
                           <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
+                            <TableCell>{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                             <TableCell>{formatDate(sale.dateObj)}</TableCell>
                             <TableCell className="font-medium">{sale.isAnomalous ? (
                                 <Tooltip>
@@ -379,7 +381,7 @@ export default function DashboardClient() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                           {isLoading ? "Loading data..." : "No results found."}
                         </TableCell>
                       </TableRow>
@@ -409,6 +411,7 @@ export default function DashboardClient() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff">Affiliate</SortableHeader>
                                     <SortableHeader sortKey="qty" type="aff" className="text-right">Sales Qty</SortableHeader>
                                     <SortableHeader sortKey="omzet" type="aff" className="text-right">Revenue</SortableHeader>
@@ -417,8 +420,9 @@ export default function DashboardClient() {
                             </TableHeader>
                             <TableBody>
                                 {paginatedAffiliateData.length > 0 ? (
-                                    paginatedAffiliateData.map(aff => (
+                                    paginatedAffiliateData.map((aff, index) => (
                                         <TableRow key={aff.name}>
+                                            <TableCell>{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                                             <TableCell className="font-medium">{aff.name}</TableCell>
                                             <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
@@ -427,7 +431,7 @@ export default function DashboardClient() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                             {isLoading ? "Calculating..." : "No affiliates found."}
                                         </TableCell>
                                     </TableRow>

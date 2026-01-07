@@ -27,6 +27,7 @@ import {
   Search,
   Sparkles,
   Wallet,
+  X,
 } from "lucide-react";
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly } from "@/lib/types";
@@ -36,7 +37,6 @@ import { SummaryCard } from "./summary-card";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
@@ -255,10 +255,22 @@ export default function DashboardClient() {
     }
   };
 
+  const handleResetSales = () => {
+    setSalesSearch("");
+    setSalesSort({ key: 'dateObj', dir: 'desc' });
+    setCurrentPageSales(1);
+  };
+  
+  const handleResetAffiliates = () => {
+    setAffSearch("");
+    setAffSort({ key: 'qty', dir: 'desc' });
+    setCurrentPageAff(1);
+  };
+
   const SortableHeader = ({ children, sortKey, type, className }: { children: React.ReactNode, sortKey: SortKeySales | SortKeyAff, type: 'sales' | 'aff', className?: string}) => {
     const currentSort = type === 'sales' ? salesSort : affSort;
     return (
-        <TableHead className={cn("cursor-pointer hover:bg-muted/50", className)} onClick={() => handleSort(type, sortKey)}>
+        <TableHead className={`cursor-pointer hover:bg-muted/50 ${className}`} onClick={() => handleSort(type, sortKey)}>
             <div className="flex items-center gap-2">
                 {children}
                 {currentSort.key === sortKey ? (currentSort.dir === 'asc' ? '▲' : '▼') : <ArrowUpDown className="h-3 w-3 text-muted-foreground" />}
@@ -348,9 +360,12 @@ export default function DashboardClient() {
           <Card>
             <CardHeader>
                 <CardTitle>Sales Data</CardTitle>
-                 <div className="relative w-full md:w-64">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
+                 <div className="flex items-center gap-2">
+                    <div className="relative w-full md:w-64">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search buyer or affiliate..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
+                    </div>
+                    <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
             </CardHeader>
             <CardContent>
@@ -414,9 +429,12 @@ export default function DashboardClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>Affiliate Summary</CardTitle>
-                    <div className="relative w-full md:w-64">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search affiliate..." className="pl-8" value={affSearch} onChange={e => {setAffSearch(e.target.value); setCurrentPageAff(1);}} />
+                    <div className="flex items-center gap-2">
+                        <div className="relative w-full md:w-64">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="Search affiliate..." className="pl-8" value={affSearch} onChange={e => {setAffSearch(e.target.value); setCurrentPageAff(1);}} />
+                        </div>
+                        <Button variant="ghost" onClick={handleResetAffiliates}><X className="mr-2 h-4 w-4" /> Reset</Button>
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -442,7 +460,7 @@ export default function DashboardClient() {
                                             <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
                                         </TableRow>
                                     ))
-                                ) : (
+                                 ) : (
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                             {isLoading ? "Calculating..." : "No affiliates found."}

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, ChangeEvent, useRef } from 'react';
@@ -156,6 +157,7 @@ export default function DashboardClient() {
     const newSummaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
     const newUnitBreakdown: UnitBreakdown = {};
     const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
+    const commissionRate = 0.10; // 10%
 
     allData.forEach(sale => {
       const productRevenue = sale.total - sale.ongkir;
@@ -175,7 +177,6 @@ export default function DashboardClient() {
       newAffiliateMap[affName].omzet += productRevenue;
     });
 
-    const commissionRate = 0.10; // 10%
     newSummaryData.komisi = newSummaryData.omzetProduk * commissionRate;
     newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
     
@@ -457,4 +458,5 @@ export default function DashboardClient() {
       </footer>
     </div>
   );
-}
+
+    

@@ -153,38 +153,38 @@ export default function DashboardClient() {
 
 
   const { summaryData, unitBreakdown, affiliateSummaries } = useMemo(() => {
-    const summaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
-    const unitBreakdown: UnitBreakdown = {};
-    const affiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
+    const newSummaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
+    const newUnitBreakdown: UnitBreakdown = {};
+    const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
 
     allData.forEach(sale => {
       const productRevenue = sale.total - sale.ongkir;
-      summaryData.totalUnit += sale.qty;
-      summaryData.omzetProduk += productRevenue;
-      summaryData.uangMasuk += sale.total;
+      newSummaryData.totalUnit += sale.qty;
+      newSummaryData.omzetProduk += productRevenue;
+      newSummaryData.uangMasuk += sale.total;
       
       if (sale.paket && sale.paket !== "-") {
-        unitBreakdown[sale.paket] = (unitBreakdown[sale.paket] || 0) + sale.qty;
+        newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;
       }
 
       const affName = sale.affiliate || "Umum";
-      if (!affiliateMap[affName]) {
-        affiliateMap[affName] = { name: affName, qty: 0, omzet: 0 };
+      if (!newAffiliateMap[affName]) {
+        newAffiliateMap[affName] = { name: affName, qty: 0, omzet: 0 };
       }
-      affiliateMap[affName].qty += sale.qty;
-      affiliateMap[affName].omzet += productRevenue;
+      newAffiliateMap[affName].qty += sale.qty;
+      newAffiliateMap[affName].omzet += productRevenue;
     });
 
     const commissionRate = 0.10; // 10%
-    summaryData.komisi = summaryData.omzetProduk * commissionRate;
-    summaryData.labaBersih = summaryData.omzetProduk - summaryData.komisi;
+    newSummaryData.komisi = newSummaryData.omzetProduk * commissionRate;
+    newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
     
-    const affiliateSummaries: AffiliateSummary[] = Object.values(affiliateMap).map(aff => ({
+    const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => ({
       ...aff,
       komisi: aff.omzet * commissionRate,
     }));
 
-    return { summaryData, unitBreakdown, affiliateSummaries };
+    return { summaryData: newSummaryData, unitBreakdown: newUnitBreakdown, affiliateSummaries: newAffiliateSummaries };
   }, [allData]);
 
   const filteredSalesData = useMemo(() => {
@@ -455,5 +455,4 @@ export default function DashboardClient() {
       </footer>
     </div>
   );
-
-    
+}

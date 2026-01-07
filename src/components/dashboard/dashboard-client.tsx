@@ -133,10 +133,9 @@ export default function DashboardClient() {
                     d.anomalyReason = undefined;
                 });
                 anomalies.forEach(anomaly => {
-                    const saleIndex = allData.findIndex(sale => sale.originalIndex === anomaly.index);
-                    if (saleIndex !== -1) {
-                      newData[saleIndex].isAnomalous = true;
-                      newData[saleIndex].anomalyReason = anomaly.reason;
+                    if (anomaly.index >= 0 && anomaly.index < newData.length) {
+                      newData[anomaly.index].isAnomalous = true;
+                      newData[anomaly.index].anomalyReason = anomaly.reason;
                     }
                 });
                 return newData;
@@ -153,7 +152,6 @@ export default function DashboardClient() {
     }
   };
 
-
   const { summaryData, unitBreakdown, affiliateSummaries } = useMemo(() => {
     const newSummaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
     const newUnitBreakdown: UnitBreakdown = {};
@@ -162,9 +160,10 @@ export default function DashboardClient() {
 
     allData.forEach(sale => {
       const productRevenue = sale.total - sale.ongkir;
+
       newSummaryData.totalUnit += sale.qty;
-      newSummaryData.omzetProduk += productRevenue;
       newSummaryData.uangMasuk += sale.total;
+      newSummaryData.omzetProduk += productRevenue;
       
       if (sale.paket && sale.paket !== "-") {
         newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;
@@ -179,20 +178,18 @@ export default function DashboardClient() {
     });
 
     let totalAffiliateCommission = 0;
-    Object.values(newAffiliateMap).forEach(aff => {
-      if (aff.name !== "Umum") {
-        totalAffiliateCommission += aff.omzet * commissionRate;
-      }
+    const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => {
+      const commission = aff.name !== "Umum" ? aff.omzet * commissionRate : 0;
+      totalAffiliateCommission += commission;
+      return {
+        ...aff,
+        komisi: commission,
+      };
     });
 
     newSummaryData.komisi = totalAffiliateCommission;
     newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
     
-    const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => ({
-      ...aff,
-      komisi: aff.name !== "Umum" ? aff.omzet * commissionRate : 0,
-    }));
-
     return { summaryData: newSummaryData, unitBreakdown: newUnitBreakdown, affiliateSummaries: newAffiliateSummaries };
   }, [allData]);
 
@@ -485,6 +482,3 @@ export default function DashboardClient() {
     </div>
   );
 }
-
-    
-    

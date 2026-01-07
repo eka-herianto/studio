@@ -30,7 +30,7 @@ import {
   X,
 } from "lucide-react";
 
-import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly } from "@/lib/types";
+import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
 import { parseCSV, formatCurrency, formatDate } from "@/lib/utils";
 import { detectAnomalousSales } from "@/app/actions";
 import { SummaryCard } from "./summary-card";
@@ -152,31 +152,48 @@ export default function DashboardClient() {
     }
   };
 
+  const processedSalesData = useMemo(() => {
+    return allData.map(sale => {
+      const product = PRODUCTS.find(p => p.name.toLowerCase() === sale.paket.toLowerCase());
+      const productPrice = product ? product.price : 0;
+      const productRevenue = sale.qty * productPrice;
+      const total = productRevenue + sale.ongkir;
+
+      return {
+        ...sale,
+        total: total
+      };
+    });
+  }, [allData]);
+
+
   const { summaryData, unitBreakdown, affiliateSummaries } = useMemo(() => {
     const newSummaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
     const newUnitBreakdown: UnitBreakdown = {};
     const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
     const commissionRate = 0.10; // 10%
 
-    allData.forEach(sale => {
-      const productRevenue = sale.total - sale.ongkir;
+    processedSalesData.forEach(sale => {
+        const product = PRODUCTS.find(p => p.name.toLowerCase() === sale.paket.toLowerCase());
+        const productPrice = product ? product.price : 0;
+        const productRevenue = sale.qty * productPrice;
 
-      newSummaryData.totalUnit += sale.qty;
-      newSummaryData.uangMasuk += sale.total;
-      newSummaryData.omzetProduk += productRevenue;
-      
-      if (sale.paket && sale.paket !== "-") {
-        newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;
-      }
+        newSummaryData.totalUnit += sale.qty;
+        newSummaryData.uangMasuk += sale.total; // Uang Masuk = Product Revenue + Ongkir
+        newSummaryData.omzetProduk += productRevenue; // Omzet Produk = Product Revenue only
 
-      const affName = sale.affiliate || "Umum";
-      if (!newAffiliateMap[affName]) {
-        newAffiliateMap[affName] = { name: affName, qty: 0, omzet: 0 };
-      }
-      newAffiliateMap[affName].qty += sale.qty;
-      newAffiliateMap[affName].omzet += productRevenue;
+        if (sale.paket && sale.paket !== "-") {
+            newUnitBreakdown[sale.paket] = (newUnitBreakdown[sale.paket] || 0) + sale.qty;
+        }
+
+        const affName = sale.affiliate || "Umum";
+        if (!newAffiliateMap[affName]) {
+            newAffiliateMap[affName] = { name: affName, qty: 0, omzet: 0 };
+        }
+        newAffiliateMap[affName].qty += sale.qty;
+        newAffiliateMap[affName].omzet += productRevenue;
     });
-
+    
     let totalAffiliateCommission = 0;
     const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => {
       const commission = aff.name !== "Umum" ? aff.omzet * commissionRate : 0;
@@ -191,10 +208,10 @@ export default function DashboardClient() {
     newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
     
     return { summaryData: newSummaryData, unitBreakdown: newUnitBreakdown, affiliateSummaries: newAffiliateSummaries };
-  }, [allData]);
+  }, [processedSalesData]);
 
   const filteredSalesData = useMemo(() => {
-    let data = [...allData];
+    let data = [...processedSalesData];
     if (salesSearch) {
       data = data.filter(d => 
         d.pembeli.toLowerCase().includes(salesSearch.toLowerCase()) || 
@@ -211,7 +228,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [allData, salesSearch, salesSort]);
+  }, [processedSalesData, salesSearch, salesSort]);
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -482,3 +499,5 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    

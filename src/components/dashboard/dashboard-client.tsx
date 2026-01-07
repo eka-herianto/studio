@@ -353,6 +353,7 @@ export default function DashboardClient() {
                       <SortableHeader sortKey="dateObj" type="sales">Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales">Buyer</SortableHeader>
                       <SortableHeader sortKey="paket" type="sales">Package</SortableHeader>
+                      <SortableHeader sortKey="affiliate" type="sales">Affiliate</SortableHeader>
                       <SortableHeader sortKey="qty" type="sales" className="text-right">Qty</SortableHeader>
                       <TableHead className="text-right">Total</TableHead>
                     </TableRow>
@@ -376,6 +377,7 @@ export default function DashboardClient() {
                                 </Tooltip>
                             ) : sale.pembeli}</TableCell>
                             <TableCell><Badge variant="secondary">{sale.paket}</Badge></TableCell>
+                            <TableCell>{sale.affiliate}</TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold">{formatCurrency(sale.total)}</TableCell>
                           </TableRow>
@@ -383,7 +385,7 @@ export default function DashboardClient() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                        <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                           {isLoading ? "Loading data..." : "No results found."}
                         </TableCell>
                       </TableRow>
@@ -456,3 +458,5 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    

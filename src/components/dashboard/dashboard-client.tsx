@@ -406,7 +406,7 @@ export default function DashboardClient() {
             </CardHeader>
             <CardContent>
               <div className="rounded-md border">
-                <Table>
+                <Table style={{tableLayout: 'fixed'}}>
                   <TableHeader>
                     <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
                       <TableHead className="text-white" style={{width: '5%'}}>No.</TableHead>
@@ -475,7 +475,7 @@ export default function DashboardClient() {
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
-                        <Table>
+                        <Table style={{tableLayout: 'fixed'}}>
                             <TableHeader>
                                 <TableRow className="border-b-0 bg-green-600 hover:bg-green-700/90">
                                     <TableHead className="text-white" style={{width: '10%'}}>No.</TableHead>

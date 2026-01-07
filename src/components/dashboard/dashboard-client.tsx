@@ -334,9 +334,9 @@ export default function DashboardClient() {
         </Card>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+      <div className="space-y-8">
         <section id="sales-data">
-          <Card className="h-full">
+          <Card>
             <CardHeader>
                 <CardTitle>Sales Data</CardTitle>
                  <div className="relative w-full md:w-64">
@@ -402,7 +402,7 @@ export default function DashboardClient() {
         </section>
 
         <section id="affiliate-summary">
-            <Card className="h-full">
+            <Card>
                 <CardHeader>
                     <CardTitle>Affiliate Summary</CardTitle>
                     <div className="relative w-full md:w-64">

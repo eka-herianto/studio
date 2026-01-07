@@ -40,7 +40,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
 const ITEMS_PER_PAGE = 20;
 
-type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "affiliate";
+type SortKeySales = "dateObj" | "pembeli" | "paket" | "qty" | "affiliate" | "total";
 type SortKeyAff = "name" | "qty" | "omzet" | "komisi";
 
 export default function DashboardClient() {
@@ -353,9 +353,9 @@ export default function DashboardClient() {
                       <SortableHeader sortKey="dateObj" type="sales">Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales">Buyer</SortableHeader>
                       <SortableHeader sortKey="paket" type="sales">Package</SortableHeader>
-                      <SortableHeader sortKey="affiliate" type="sales">Affiliate</SortableHeader>
                       <SortableHeader sortKey="qty" type="sales" className="text-right">Qty</SortableHeader>
-                      <TableHead className="text-right">Total</TableHead>
+                      <SortableHeader sortKey="total" type="sales" className="text-right">Total</SortableHeader>
+                      <SortableHeader sortKey="affiliate" type="sales">Affiliate</SortableHeader>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -377,9 +377,9 @@ export default function DashboardClient() {
                                 </Tooltip>
                             ) : sale.pembeli}</TableCell>
                             <TableCell><Badge variant="secondary">{sale.paket}</Badge></TableCell>
-                            <TableCell>{sale.affiliate}</TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold">{formatCurrency(sale.total)}</TableCell>
+                            <TableCell>{sale.affiliate}</TableCell>
                           </TableRow>
                         </TooltipProvider>
                       ))
@@ -458,5 +458,3 @@ export default function DashboardClient() {
     </div>
   );
 }
-
-    

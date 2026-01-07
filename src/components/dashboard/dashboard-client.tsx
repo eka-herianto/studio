@@ -86,7 +86,7 @@ export default function DashboardClient() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchData(DEFAULT_SHEET_URL);
@@ -174,8 +174,7 @@ export default function DashboardClient() {
     const newSummaryData: SummaryData = { totalUnit: 0, omzetProduk: 0, uangMasuk: 0, komisi: 0, labaBersih: 0 };
     const newUnitBreakdown: UnitBreakdown = {};
     const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
-    const commissionRate = 0.10; // 10%
-
+    
     processedSalesData.forEach(sale => {
         newSummaryData.totalUnit += sale.qty;
         newSummaryData.uangMasuk += sale.total; 
@@ -197,7 +196,9 @@ export default function DashboardClient() {
         newAffiliateMap[affName].omzet += productRevenue;
     });
     
+    const commissionRate = 0.10; // 10%
     let totalAffiliateCommission = 0;
+    
     const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => {
       const commission = aff.name !== "Umum" ? aff.omzet * commissionRate : 0;
       totalAffiliateCommission += commission;
@@ -298,7 +299,7 @@ export default function DashboardClient() {
               <ArrowDown className="h-4 w-4" />
             )
           ) : (
-            <ArrowUpDown className="h-4 w-4 text-muted-foreground/50 group-hover:text-muted-foreground" />
+            <ArrowUpDown className="h-4 w-4 opacity-50 group-hover:opacity-100" />
           )}
         </div>
       </TableHead>
@@ -315,6 +316,15 @@ export default function DashboardClient() {
       </div>
     );
   }
+
+  const getPackageBadgeClass = (packageName: string) => {
+    const name = packageName.toLowerCase();
+    if (name.includes('bdj')) return 'bg-blue-100 text-blue-800 border-blue-200';
+    if (name.includes('paperback_id')) return 'bg-purple-100 text-purple-800 border-purple-200';
+    if (name.includes('paperback_en')) return 'bg-green-100 text-green-800 border-green-200';
+    if (name.includes('hardcover_en')) return 'bg-orange-100 text-orange-800 border-orange-200';
+    return 'bg-gray-100 text-gray-800 border-gray-200';
+  };
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
@@ -397,8 +407,8 @@ export default function DashboardClient() {
             <CardContent>
               <div className="rounded-md border">
                 <Table>
-                  <TableHeader className="bg-indigo-600">
-                    <TableRow className="hover:bg-indigo-700/80 border-indigo-700">
+                  <TableHeader>
+                    <TableRow className="border-b-0 bg-emerald-500 hover:bg-emerald-600/90">
                       <TableHead className="text-white">No.</TableHead>
                       <SortableHeader sortKey="dateObj" type="sales" className="text-white">Date</SortableHeader>
                       <SortableHeader sortKey="pembeli" type="sales" className="text-white">Buyer</SortableHeader>
@@ -426,7 +436,7 @@ export default function DashboardClient() {
                                     </TooltipContent>
                                 </Tooltip>
                             ) : sale.pembeli}</TableCell>
-                            <TableCell><Badge variant="secondary">{sale.paket}</Badge></TableCell>
+                            <TableCell><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
                             <TableCell className="text-right">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold">{formatCurrency(sale.total)}</TableCell>
                             <TableCell>{sale.affiliate}</TableCell>
@@ -466,8 +476,8 @@ export default function DashboardClient() {
                 <CardContent>
                     <div className="rounded-md border">
                         <Table>
-                            <TableHeader className="bg-pink-600">
-                                <TableRow className="hover:bg-pink-700/80 border-pink-700">
+                            <TableHeader>
+                                <TableRow className="border-b-0 bg-pink-400 hover:bg-pink-500/90">
                                     <TableHead className="text-white">No.</TableHead>
                                     <SortableHeader sortKey="name" type="aff" className="text-white">Affiliate</SortableHeader>
                                     <SortableHeader sortKey="qty" type="aff" className="text-right text-white">Sales Qty</SortableHeader>
@@ -511,5 +521,7 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    
 
     

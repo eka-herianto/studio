@@ -18,6 +18,7 @@ import {
   ArrowUpDown,
   BarChart,
   Boxes,
+  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -39,6 +40,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { DateRange } from "react-day-picker";
+import { addDays, format } from "date-fns";
 
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS } from "@/lib/types";
@@ -66,7 +71,7 @@ export default function DashboardClient() {
 
   const [salesSearch, setSalesSearch] = useState("");
   const [selectedAffiliate, setSelectedAffiliate] = useState<string>("all");
-  const [selectedDateRange, setSelectedDateRange] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [salesSort, setSalesSort] = useState<{ key: SortKeySales; dir: "asc" | "desc" }>({ key: "dateObj", dir: "desc" });
   const [currentPageSales, setCurrentPageSales] = useState(1);
 
@@ -235,27 +240,16 @@ export default function DashboardClient() {
     if (selectedAffiliate && selectedAffiliate !== "all") {
       data = data.filter(d => d.affiliate === selectedAffiliate);
     }
-    if (selectedDateRange && selectedDateRange !== "all") {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        
+    if (dateRange?.from) {
         data = data.filter(d => {
             if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
-            
             const saleDate = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate());
-            
-            switch(selectedDateRange) {
-                case 'today':
-                    return saleDate.getTime() === today.getTime();
-                case 'this_month':
-                    return saleDate.getMonth() === today.getMonth() && saleDate.getFullYear() === today.getFullYear();
-                case 'this_year':
-                    return saleDate.getFullYear() === today.getFullYear();
-                default:
-                    return true;
-            }
+            const fromDate = new Date(dateRange.from!.getFullYear(), dateRange.from!.getMonth(), dateRange.from!.getDate());
+            const toDate = dateRange.to ? new Date(dateRange.to.getFullYear(), dateRange.to.getMonth(), dateRange.to.getDate()) : fromDate;
+            return saleDate >= fromDate && saleDate <= toDate;
         });
     }
+
     data.sort((a, b) => {
       const key = salesSort.key;
       const dir = salesSort.dir === "asc" ? 1 : -1;
@@ -266,7 +260,7 @@ export default function DashboardClient() {
       return 0;
     });
     return data;
-  }, [processedSalesData, salesSearch, selectedAffiliate, selectedDateRange, salesSort]);
+  }, [processedSalesData, salesSearch, selectedAffiliate, dateRange, salesSort]);
 
   const paginatedSalesData = useMemo(() => {
     const start = (currentPageSales - 1) * ITEMS_PER_PAGE;
@@ -310,7 +304,7 @@ export default function DashboardClient() {
   const handleResetSales = () => {
     setSalesSearch("");
     setSelectedAffiliate("all");
-    setSelectedDateRange("all");
+    setDateRange(undefined);
     setSalesSort({ key: 'dateObj', dir: 'desc' });
     setCurrentPageSales(1);
   };
@@ -451,17 +445,44 @@ export default function DashboardClient() {
                         {affiliateOptions.map(aff => <SelectItem key={aff} value={aff}>{aff}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <Select value={selectedDateRange} onValueChange={value => { setSelectedDateRange(value); setCurrentPageSales(1); }}>
-                        <SelectTrigger className="w-full md:w-[180px]">
-                            <SelectValue placeholder="Filter by Date" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Semua</SelectItem>
-                            <SelectItem value="today">Hari Ini</SelectItem>
-                            <SelectItem value="this_month">Bulan Ini</SelectItem>
-                            <SelectItem value="this_year">Tahun Ini</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <div className={cn("grid gap-2")}>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="date"
+                            variant={"outline"}
+                            className={cn(
+                              "w-[300px] justify-start text-left font-normal",
+                              !dateRange && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {dateRange?.from ? (
+                              dateRange.to ? (
+                                <>
+                                  {format(dateRange.from, "LLL dd, y")} -{" "}
+                                  {format(dateRange.to, "LLL dd, y")}
+                                </>
+                              ) : (
+                                format(dateRange.from, "LLL dd, y")
+                              )
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={dateRange?.from}
+                            selected={dateRange}
+                            onSelect={setDateRange}
+                            numberOfMonths={2}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                     <Button variant="ghost" onClick={handleResetSales}><X className="mr-2 h-4 w-4" /> Reset</Button>
                 </div>
             </CardHeader>
@@ -582,3 +603,5 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    

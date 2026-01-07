@@ -423,8 +423,8 @@ export default function DashboardClient() {
                       paginatedSalesData.map((sale, index) => (
                         <TooltipProvider key={`${sale.originalIndex}-${sale.pembeli}`}>
                           <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
-                            <TableCell>{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                            <TableCell>{formatDate(sale.dateObj)}</TableCell>
+                            <TableCell className="text-center">{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                            <TableCell className="text-center">{formatDate(sale.dateObj)}</TableCell>
                             <TableCell className="font-medium break-words">{sale.isAnomalous ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -436,8 +436,8 @@ export default function DashboardClient() {
                                     </TooltipContent>
                                 </Tooltip>
                             ) : sale.pembeli}</TableCell>
-                            <TableCell><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
-                            <TableCell className="text-right">{sale.qty}</TableCell>
+                            <TableCell className="text-center"><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
+                            <TableCell className="text-center">{sale.qty}</TableCell>
                             <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
                             <TableCell className="break-words">{sale.affiliate}</TableCell>
                           </TableRow>
@@ -489,7 +489,7 @@ export default function DashboardClient() {
                                 {paginatedAffiliateData.length > 0 ? (
                                     paginatedAffiliateData.map((aff, index) => (
                                         <TableRow key={aff.name}>
-                                            <TableCell>{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                                            <TableCell className="text-center">{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                                             <TableCell className="font-medium break-words">{aff.name}</TableCell>
                                             <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
@@ -521,13 +521,3 @@ export default function DashboardClient() {
     </div>
   );
 }
-
-    
-
-    
-
-    
-
-
-
-    

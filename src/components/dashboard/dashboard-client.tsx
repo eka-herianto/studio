@@ -158,7 +158,6 @@ export default function DashboardClient() {
     const newUnitBreakdown: UnitBreakdown = {};
     const newAffiliateMap: { [key: string]: { name: string, qty: number, omzet: number } } = {};
     const commissionRate = 0.10; // 10%
-    let totalAffiliateCommission = 0;
 
     allData.forEach(sale => {
       const productRevenue = sale.total - sale.ongkir;
@@ -176,16 +175,17 @@ export default function DashboardClient() {
       }
       newAffiliateMap[affName].qty += sale.qty;
       newAffiliateMap[affName].omzet += productRevenue;
-      
-      // Calculate commission only for affiliates, not for "Umum"
-      if (affName !== "Umum") {
-        const affiliateProductRevenue = productRevenue;
-        totalAffiliateCommission += affiliateProductRevenue * commissionRate;
+    });
+
+    let totalAffiliateCommission = 0;
+    Object.values(newAffiliateMap).forEach(aff => {
+      if (aff.name !== "Umum") {
+        totalAffiliateCommission += aff.omzet * commissionRate;
       }
     });
 
     newSummaryData.komisi = totalAffiliateCommission;
-    newSummaryData.labaBersih = newSummaryData.omzetProduk - totalAffiliateCommission;
+    newSummaryData.labaBersih = newSummaryData.omzetProduk - newSummaryData.komisi;
     
     const newAffiliateSummaries: AffiliateSummary[] = Object.values(newAffiliateMap).map(aff => ({
       ...aff,
@@ -465,6 +465,8 @@ export default function DashboardClient() {
       </footer>
     </div>
   );
+
+    
 
     
 

@@ -436,7 +436,7 @@ export default function DashboardClient() {
           <h1 className="text-3xl font-bold text-primary tracking-tight">BDJ Insights</h1>
           <p className="text-muted-foreground text-sm mt-1">Affiliate Sales Dashboard</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Input
                     type="text"
@@ -463,7 +463,7 @@ export default function DashboardClient() {
       </header>
 
       <section id="summary" className="mb-6">
-        <div className="grid gap-4 md:grid-cols-5">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <SummaryCard title="Total Unit" value={summaryData.totalUnit.toLocaleString('id-ID')} icon={<Boxes />} className="bg-blue-500" />
             <SummaryCard title="Omzet Produk" value={formatCurrency(summaryData.omzetProduk)} icon={<BarChart />} className="bg-indigo-600" />
             <SummaryCard title="Uang Masuk" value={formatCurrency(summaryData.uangMasuk)} icon={<Wallet />} className="bg-amber-500" />
@@ -499,10 +499,10 @@ export default function DashboardClient() {
           <Card>
             <CardHeader>
                 <CardTitle>Sales Data</CardTitle>
-                 <div className="flex flex-col md:flex-row items-center gap-2">
-                    <div className="relative w-full md:w-64">
+                 <div className="flex flex-col md:flex-row flex-wrap items-center gap-2">
+                    <div className="relative w-full md:w-auto md:flex-grow">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search..." className="pl-8" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
+                        <Input placeholder="Search..." className="pl-8 w-full" value={salesSearch} onChange={e => {setSalesSearch(e.target.value); setCurrentPageSales(1);}}/>
                     </div>
                      <Select value={datePreset} onValueChange={(value) => {
                        setDatePreset(value as DatePreset);
@@ -547,7 +547,7 @@ export default function DashboardClient() {
                                     id="date"
                                     variant={"outline"}
                                     className={cn(
-                                    "w-[300px] justify-start text-left font-normal",
+                                    "w-full md:w-[300px] justify-start text-left font-normal",
                                     !dateRange && "text-muted-foreground"
                                     )}
                                 >
@@ -582,54 +582,56 @@ export default function DashboardClient() {
             </CardHeader>
             <CardContent>
               <div className="rounded-md border">
-                <table style={{tableLayout: 'fixed', width: '100%'}}>
-                  <TableHeader>
-                    <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
-                      <TableHead className="text-white text-center" style={{width: '5%'}}>No.</TableHead>
-                      <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '12%'}}>Date</SortableHeader>
-                      <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '23%'}}>Buyer</SortableHeader>
-                      <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '18%'}}>Package</SortableHeader>
-                      <SortableHeader sortKey="qty" type="sales" className="text-white" style={{width: '7%'}}>Qty</SortableHeader>
-                      <SortableHeader sortKey="total" type="sales" className="text-white" style={{width: '15%'}}>Total</SortableHeader>
-                      <SortableHeader sortKey="affiliate" type="sales" className="text-white" style={{width: '20%'}}>Affiliate</SortableHeader>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedSalesData.length > 0 ? (
-                      paginatedSalesData.map((sale, index) => (
-                        <TooltipProvider key={`${sale.originalIndex}-${sale.pembeli}`}>
-                          <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
-                            <TableCell className="text-center">{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                            <TableCell className="text-center">{formatDate(sale.dateObj)}</TableCell>
-                            <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{sale.isAnomalous ? (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p className="font-semibold">AI Anomaly Reason:</p>
-                                        <p>{sale.anomalyReason}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            ) : sale.pembeli}</TableCell>
-                            <TableCell className="text-center"><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
-                            <TableCell className="text-center">{sale.qty}</TableCell>
-                            <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
-                            <TableCell style={{wordBreak: 'break-word'}}>{sale.affiliate}</TableCell>
+                <div className="relative w-full overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-b-0 bg-blue-500 hover:bg-blue-600/90">
+                          <TableHead className="text-white text-center" style={{width: '5%'}}>No.</TableHead>
+                          <SortableHeader sortKey="dateObj" type="sales" className="text-white" style={{width: '12%'}}>Date</SortableHeader>
+                          <SortableHeader sortKey="pembeli" type="sales" className="text-white" style={{width: '23%'}}>Buyer</SortableHeader>
+                          <SortableHeader sortKey="paket" type="sales" className="text-white" style={{width: '18%'}}>Package</SortableHeader>
+                          <SortableHeader sortKey="qty" type="sales" className="text-white" style={{width: '7%'}}>Qty</SortableHeader>
+                          <SortableHeader sortKey="total" type="sales" className="text-white" style={{width: '15%'}}>Total</SortableHeader>
+                          <SortableHeader sortKey="affiliate" type="sales" className="text-white" style={{width: '20%'}}>Affiliate</SortableHeader>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedSalesData.length > 0 ? (
+                          paginatedSalesData.map((sale, index) => (
+                            <TooltipProvider key={`${sale.originalIndex}-${sale.pembeli}`}>
+                              <TableRow className={sale.isAnomalous ? "bg-destructive/10 hover:bg-destructive/20" : ""}>
+                                <TableCell className="text-center">{(currentPageSales - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                                <TableCell className="text-center">{formatDate(sale.dateObj)}</TableCell>
+                                <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{sale.isAnomalous ? (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <span className="flex items-center gap-2 cursor-help">{sale.pembeli} <Sparkles className="h-4 w-4 text-yellow-500" /></span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p className="font-semibold">AI Anomaly Reason:</p>
+                                            <p>{sale.anomalyReason}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                ) : sale.pembeli}</TableCell>
+                                <TableCell className="text-center"><Badge variant="outline" className={cn("font-medium", getPackageBadgeClass(sale.paket))}>{sale.paket}</Badge></TableCell>
+                                <TableCell className="text-center">{sale.qty}</TableCell>
+                                <TableCell className="text-right font-semibold text-primary">{formatCurrency(sale.total)}</TableCell>
+                                <TableCell style={{wordBreak: 'break-word'}}>{sale.affiliate}</TableCell>
+                              </TableRow>
+                            </TooltipProvider>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                              {isLoading ? "Loading data..." : "No results found."}
+                            </TableCell>
                           </TableRow>
-                        </TooltipProvider>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                          {isLoading ? "Loading data..." : "No results found."}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </table>
+                        )}
+                      </TableBody>
+                    </Table>
+                </div>
               </div>
-              <div className="flex items-center justify-between pt-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between pt-4 gap-4">
                  <div className="text-sm text-muted-foreground">
                   {filteredSalesData.length.toLocaleString('id-ID')} records
                   {(selectedAffiliate !== 'all' || selectedPackage !== 'all') && (
@@ -648,48 +650,50 @@ export default function DashboardClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>Affiliate Summary</CardTitle>
-                    <div className="flex items-center gap-2">
-                        <div className="relative w-full md:w-64">
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                        <div className="relative w-full md:w-auto md:flex-grow">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="Search affiliate..." className="pl-8" value={affSearch} onChange={e => {setAffSearch(e.target.value); setCurrentPageAff(1);}} />
+                            <Input placeholder="Search affiliate..." className="pl-8 w-full" value={affSearch} onChange={e => {setAffSearch(e.target.value); setCurrentPageAff(1);}} />
                         </div>
                         <Button variant="ghost" onClick={handleResetAffiliates}><X className="mr-2 h-4 w-4" /> Reset</Button>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
-                        <table style={{tableLayout: 'fixed', width: '100%'}}>
-                            <TableHeader>
-                                <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
-                                    <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
-                                    <SortableHeader sortKey="name" type="aff" className="text-white text-center" style={{width: '35%'}}>Affiliate</SortableHeader>
-                                    <SortableHeader sortKey="qty" type="aff" className="text-white text-center" style={{width: '15%'}}>Sales Qty</SortableHeader>
-                                    <SortableHeader sortKey="omzet" type="aff" className="text-white text-center" style={{width: '20%'}}>Revenue</SortableHeader>
-                                    <SortableHeader sortKey="komisi" type="aff" className="text-white text-center" style={{width: '20%'}}>Commission</SortableHeader>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {paginatedAffiliateData.length > 0 ? (
-                                    paginatedAffiliateData.map((aff, index) => (
-                                        <TableRow key={aff.name}>
-                                            <TableCell className="text-center">{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
-                                            <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{aff.name}</TableCell>
-                                            <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
-                                            <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
-                                        </TableRow>
-                                    ))
-                                 ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                            {isLoading ? "Calculating..." : "No affiliates found."}
-                                        </TableCell>
+                        <div className="relative w-full overflow-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="border-b-0 bg-green-700 hover:bg-green-800/90">
+                                        <TableHead className="text-white text-center" style={{width: '10%'}}>No.</TableHead>
+                                        <SortableHeader sortKey="name" type="aff" className="text-white text-center" style={{width: '35%'}}>Affiliate</SortableHeader>
+                                        <SortableHeader sortKey="qty" type="aff" className="text-white text-center" style={{width: '15%'}}>Sales Qty</SortableHeader>
+                                        <SortableHeader sortKey="omzet" type="aff" className="text-white text-center" style={{width: '20%'}}>Revenue</SortableHeader>
+                                        <SortableHeader sortKey="komisi" type="aff" className="text-white text-center" style={{width: '20%'}}>Commission</SortableHeader>
                                     </TableRow>
-                                )}
-                            </TableBody>
-                        </table>
+                                </TableHeader>
+                                <TableBody>
+                                    {paginatedAffiliateData.length > 0 ? (
+                                        paginatedAffiliateData.map((aff, index) => (
+                                            <TableRow key={aff.name}>
+                                                <TableCell className="text-center">{(currentPageAff - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                                                <TableCell className="font-medium" style={{wordBreak: 'break-word'}}>{aff.name}</TableCell>
+                                                <TableCell className="text-right">{aff.qty.toLocaleString('id-ID')}</TableCell>
+                                                <TableCell className="text-right">{formatCurrency(aff.omzet)}</TableCell>
+                                                <TableCell className="text-right font-semibold text-accent">{formatCurrency(aff.komisi)}</TableCell>
+                                            </TableRow>
+                                        ))
+                                     ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                                {isLoading ? "Calculating..." : "No affiliates found."}
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </div>
-                    <div className="flex items-center justify-between pt-4">
+                    <div className="flex flex-col sm:flex-row items-center justify-between pt-4 gap-4">
                         <p className="text-sm text-muted-foreground">{filteredAffiliateData.length.toLocaleString('id-ID')} affiliates</p>
                         <PaginationControls currentPage={currentPageAff} totalPages={totalAffPages} onPageChange={setCurrentPageAff} />
                     </div>
@@ -704,6 +708,8 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+    
 
     
 

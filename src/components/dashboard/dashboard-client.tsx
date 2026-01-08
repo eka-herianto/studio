@@ -44,7 +44,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
-import { addDays, format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, sub, startOfYear, endOfYear, getYear } from "date-fns";
+import { format } from "date-fns";
 
 
 import { Sale, AffiliateSummary, SummaryData, UnitBreakdown, Anomaly, PRODUCTS, DatePreset } from "@/lib/types";
@@ -54,7 +54,6 @@ import { SummaryCard } from "./summary-card";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Separator } from '@/components/ui/separator';
 
 
 const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0a5B75EHjEtZ4PRATW_y91LLpGWZZsGSOKBy89VeJ5vcZOLhx0xKNsjZgrDT-fETRoI_yfDQltmtp/pub?output=csv";
@@ -253,29 +252,9 @@ export default function DashboardClient() {
     const now = new Date();
 
     if (datePreset !== 'all' && datePreset !== 'custom') {
-      switch (datePreset) {
-        case 'today':
-          fromDate = new Date(now.setHours(0, 0, 0, 0));
-          toDate = new Date(now.setHours(23, 59, 59, 999));
-          break;
-        case 'thisWeek':
-          fromDate = startOfWeek(now);
-          toDate = endOfWeek(now);
-          break;
-        case 'thisMonth':
-          fromDate = startOfMonth(now);
-          toDate = endOfMonth(now);
-          break;
-        case 'thisYear':
-          fromDate = startOfYear(now);
-          toDate = endOfYear(now);
-          break;
-        case 'lastYear':
-          const lastYear = getYear(now) - 1;
-          fromDate = startOfYear(new Date(lastYear, 0, 1));
-          toDate = endOfYear(new Date(lastYear, 11, 31));
-          break;
-      }
+      const { start, end } = getDateRange(datePreset, now);
+      fromDate = start;
+      toDate = end;
     } else if (datePreset === 'custom' && dateRange) {
         fromDate = dateRange.from;
         toDate = dateRange.to;
@@ -292,7 +271,6 @@ export default function DashboardClient() {
       const finalToDate = toDate;
       data = data.filter(d => {
         if (!d.dateObj || isNaN(d.dateObj.getTime())) return false;
-        // set time to end of day for toDate
         finalToDate.setHours(23, 59, 59, 999);
         return d.dateObj <= finalToDate;
       });
@@ -708,6 +686,38 @@ export default function DashboardClient() {
     </div>
   );
 }
+
+const getDateRange = (preset: DatePreset, now: Date): { start?: Date, end?: Date } => {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+
+  switch (preset) {
+    case 'today':
+      return { start: today, end: endOfToday };
+    case 'thisWeek':
+      const firstDayOfWeek = new Date(today);
+      firstDayOfWeek.setDate(today.getDate() - today.getDay());
+      return { start: firstDayOfWeek, end: endOfToday };
+    case 'thisMonth':
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      return { start: firstDayOfMonth, end: endOfToday };
+    case 'thisYear':
+        const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
+        return { start: firstDayOfYear, end: endOfToday };
+    case 'lastYear':
+        const lastYear = today.getFullYear() - 1;
+        const firstDayOfLastYear = new Date(lastYear, 0, 1);
+        const lastDayOfLastYear = new Date(lastYear, 11, 31);
+        lastDayOfLastYear.setHours(23, 59, 59, 999);
+        return { start: firstDayOfLastYear, end: lastDayOfLastYear };
+    default:
+      return {};
+  }
+};
+    
 
     
 

@@ -58,9 +58,16 @@ export function parseCSV(text: string): Sale[] {
       const tanggalStr = values[0 + offset] || "";
       let dateObj = new Date(0);
       if (tanggalStr) {
-        const parts = tanggalStr.split(/[/]/); // DD/MM/YYYY
+        const parts = tanggalStr.split(/[\/\-]/); // Handles DD/MM/YYYY and DD-MM-YYYY
         if (parts.length === 3) {
-            dateObj = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const year = parseInt(parts[2], 10);
+            if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+              // Handle cases where year is 2-digits
+              const fullYear = year < 100 ? 2000 + year : year;
+              dateObj = new Date(fullYear, month, day);
+            }
         } else {
             const parsed = Date.parse(tanggalStr);
             if (!isNaN(parsed)) {
@@ -86,3 +93,5 @@ export function parseCSV(text: string): Sale[] {
 
   return mappedData;
 }
+
+    
